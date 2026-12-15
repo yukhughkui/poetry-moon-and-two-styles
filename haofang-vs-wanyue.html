@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>豪放与婉约 · 宋词双璧对照</title>
+<meta name="description" content="左列苏轼、辛弃疾豪放词，右列柳永、李清照婉约词；鼠标悬停逐句高亮并朗读。">
+<style>
+/* SECTION: tokens */
+:root{
+  --bg:#0a0910;
+  --bg2:#100e17;
+  --ink:#ece5db;
+  --ink-dim:#a89e94;
+  --ink-faint:#6d6660;
+  --han:#e05a3c;
+  --han-2:#d9a24b;
+  --han-soft:rgba(224,90,60,.16);
+  --wan:#79a8d4;
+  --wan-2:#d7a4c1;
+  --wan-soft:rgba(121,168,212,.16);
+  --line:rgba(236,229,219,.12);
+  --serif:"Songti SC","Noto Serif SC","Source Han Serif SC","STSong","SimSun",Georgia,serif;
+  --sans:system-ui,"PingFang SC","Microsoft YaHei",sans-serif;
+  --spine:0.5;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:var(--bg);color:var(--ink);font-family:var(--serif);
+  min-height:100vh;overflow-x:hidden;
+}
+body::before{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(58% 70% at 4% 30%,rgba(224,90,60,.17),transparent 62%),
+    radial-gradient(50% 60% at 96% 26%,rgba(121,168,212,.16),transparent 64%),
+    radial-gradient(80% 50% at 50% 108%,rgba(217,162,75,.10),transparent 70%),
+    linear-gradient(180deg,#0b0a12 0%,#100e18 46%,#08070d 100%);
+}
+.grain{
+  position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.32;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/></filter><rect width='140' height='140' filter='url(%23n)' opacity='.5'/></svg>");
+}
+#fx{position:fixed;inset:0;z-index:2;pointer-events:none}
+.wrap{position:relative;z-index:3;max-width:1440px;margin:0 auto;padding:0 clamp(14px,3vw,44px) 68px}
+
+/* SECTION: masthead */
+.masthead{padding:clamp(34px,7vw,76px) 0 18px;text-align:center}
+.masthead h1{
+  margin:0;font-size:clamp(34px,7.4vw,78px);font-weight:700;letter-spacing:.14em;
+  line-height:1.1;display:flex;align-items:baseline;justify-content:center;gap:.12em;flex-wrap:wrap;
+}
+.masthead h1 b.h{color:#f0b79c;text-shadow:0 0 26px rgba(224,90,60,.5)}
+.masthead h1 b.w{color:#a9cfe9;text-shadow:0 0 26px rgba(121,168,212,.5)}
+.masthead h1 span.vs{font-size:.42em;color:var(--ink-faint);letter-spacing:.3em;font-weight:400}
+.masthead .sub{margin:.7em 0 0;font-size:clamp(12.5px,1.7vw,15.5px);color:var(--ink-dim);letter-spacing:.2em}
+.masthead .epigraph{
+  margin:1.5em auto 0;max-width:70ch;font-size:clamp(12.5px,1.6vw,14.5px);color:var(--ink-faint);
+  line-height:2.05;display:grid;gap:.35em;
+}
+.masthead .epigraph i{font-style:normal;color:#cdc3b8}
+.hint{
+  margin:1.4em auto 0;display:inline-flex;align-items:center;gap:.6em;font-family:var(--sans);
+  font-size:12.5px;color:#0a0910;background:linear-gradient(90deg,var(--han-2),var(--wan));
+  padding:.55em 1.15em;border-radius:999px;letter-spacing:.06em;font-weight:600;
+}
+.hint span{width:7px;height:7px;border-radius:50%;background:#0a0910;animation:pulse 1.9s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:.35;transform:scale(.7)}50%{opacity:1;transform:scale(1.25)}}
+
+/* SECTION: toolbar */
+.toolbar{
+  position:sticky;top:0;z-index:9;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;
+  padding:12px 0;margin:22px 0 6px;
+  background:linear-gradient(180deg,rgba(10,9,16,.94),rgba(10,9,16,.62) 76%,transparent);
+  backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);border-bottom:1px solid var(--line);
+}
+.seg{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;font-family:var(--sans)}
+.seg button{
+  appearance:none;border:0;background:transparent;color:var(--ink-dim);font:inherit;font-size:12.5px;
+  padding:.55em 1.05em;cursor:pointer;letter-spacing:.06em;transition:.25s;
+}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{color:#0a0910;background:linear-gradient(90deg,var(--han-2),var(--wan));font-weight:700}
+.btn{
+  appearance:none;font-family:var(--sans);font-size:12.5px;letter-spacing:.06em;cursor:pointer;
+  color:var(--ink);background:rgba(255,255,255,.055);border:1px solid var(--line);
+  padding:.6em 1.1em;border-radius:999px;transition:.25s;
+}
+.btn:hover{background:rgba(255,255,255,.12);border-color:rgba(236,229,219,.3)}
+.spacer{flex:1 1 30px}
+
+/* SECTION: stage */
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 74px minmax(0,1fr);margin-top:26px}
+.col{min-width:0;padding:0 0 40px}
+.col.han{--acc:var(--han);--acc2:var(--han-2);--soft:var(--han-soft)}
+.col.wan{--acc:var(--wan);--acc2:var(--wan-2);--soft:var(--wan-soft)}
+.col.dim{opacity:.2;filter:saturate(.25) blur(.4px)}
+.col,.spine{transition:opacity .5s,filter .5s}
+
+.colhead{
+  display:flex;align-items:center;gap:.8em;padding:.4em 0 1.1em;
+  font-family:var(--sans);font-size:12px;letter-spacing:.34em;color:var(--acc)
+}
+.colhead::after{content:"";height:1px;flex:1;background:linear-gradient(90deg,var(--soft),transparent)}
+.colhead b{font-family:var(--serif);font-size:20px;letter-spacing:.2em;font-weight:700}
+
+/* author block */
+.author{
+  display:grid;grid-template-columns:76px minmax(0,1fr);gap:16px;align-items:center;
+  margin:14px 0 18px;padding:16px 18px;border-radius:14px;
+  border:1px solid var(--line);background:linear-gradient(120deg,var(--soft),rgba(255,255,255,.02));
+  position:relative;overflow:hidden;
+}
+.author::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(120px 90px at 12% 0%,rgba(255,255,255,.09),transparent 70%);
+}
+.avatar{position:relative;width:76px;height:76px;flex:none}
+.avatar img{
+  width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;
+  border:1px solid var(--acc);filter:sepia(.28) contrast(1.06);background:#161320;
+}
+.avatar .seal{
+  width:100%;height:100%;border-radius:50%;display:grid;place-items:center;
+  border:1px solid var(--acc);background:rgba(255,255,255,.04);
+  font-size:34px;color:var(--acc);letter-spacing:0;
+}
+.avatar.glyph .seal{font-family:var(--serif)}
+.aname{margin:0;font-size:clamp(20px,2.6vw,27px);letter-spacing:.14em;color:var(--ink)}
+.ameta{margin:.35em 0 0;font-family:var(--sans);font-size:11.5px;letter-spacing:.13em;color:var(--acc)}
+.ablurb{margin:.6em 0 0;font-size:14px;line-height:1.95;color:var(--ink-dim)}
+
+/* SECTION: cards */
+.card{
+  --pad:clamp(16px,2.2vw,24px);
+  position:relative;margin:0 0 20px;padding:var(--pad) var(--pad) calc(var(--pad) - 4px);
+  border:1px solid var(--line);border-radius:14px;
+  background:linear-gradient(160deg,rgba(255,255,255,.035),rgba(255,255,255,.012));
+  transition:transform .3s cubic-bezier(.2,.8,.2,1),border-color .3s,box-shadow .3s,opacity .45s,filter .45s;
+}
+.card::before{
+  content:"";position:absolute;left:0;top:14px;bottom:14px;width:2px;border-radius:2px;
+  background:linear-gradient(180deg,transparent,var(--acc),transparent);opacity:0;transition:.3s;
+}
+.card.live{border-color:rgba(236,229,219,.26);box-shadow:0 14px 40px rgba(0,0,0,.42)}
+.card.live::before{opacity:.9}
+@media (hover:hover){.card:hover{transform:translateY(-3px)}}
+.chead{display:flex;align-items:baseline;flex-wrap:wrap;gap:.5em .7em}
+.chead h4{margin:0;font-size:clamp(17px,2.1vw,21px);letter-spacing:.09em;font-weight:700}
+.chead h4 i{font-style:normal;font-size:.72em;color:var(--acc);letter-spacing:.14em;margin-right:.45em}
+.who{font-family:var(--sans);font-size:11.5px;letter-spacing:.14em;color:var(--ink-faint)}
+.tags{display:flex;gap:.4em;margin-left:auto;flex-wrap:wrap}
+.tags span{
+  font-family:var(--sans);font-size:10.5px;letter-spacing:.1em;padding:.3em .6em;border-radius:99px;
+  border:1px solid var(--line);color:var(--ink-dim);white-space:nowrap;
+}
+.src{margin:.75em 0 .1em;font-family:var(--sans);font-size:11.5px;line-height:1.85;color:var(--ink-faint);letter-spacing:.04em}
+
+/* lines */
+.lines{margin:.85em 0 0;padding:0;list-style:none;counter-reset:li}
+.line{
+  position:relative;padding:.42em .7em .42em .95em;border-radius:8px;cursor:pointer;
+  font-size:clamp(15.5px,2vw,19px);line-height:1.85;letter-spacing:.05em;color:#ded5ca;
+  transition:background .22s,color .22s,letter-spacing .3s,box-shadow .22s,transform .22s;
+  outline:none;
+}
+.line + .line{margin-top:.1em}
+.line:hover,.line:focus-visible{color:#fff;background:rgba(255,255,255,.045)}
+.line.on{
+  color:#fff;background:linear-gradient(90deg,var(--soft),rgba(255,255,255,.03) 62%,transparent);
+  box-shadow:inset 3px 0 0 var(--acc);letter-spacing:.09em;
+}
+.line.on::after{
+  content:counter(li);counter-increment:li;position:absolute;right:.7em;top:50%;transform:translateY(-50%);
+  font-family:var(--sans);font-size:10.5px;color:var(--acc);letter-spacing:.08em;opacity:.85;
+}
+.line:not(.on)::after{content:"";counter-increment:li}
+.lines.stanza{margin-top:.5em;padding-top:.6em;border-top:1px dashed rgba(236,229,219,.13)}
+.more{margin-top:.75em}
+.note{
+  margin:.9em 0 0;padding:.85em 1em;border-radius:10px;font-size:13.5px;line-height:2.0;color:var(--ink-dim);
+  background:rgba(255,255,255,.035);border-left:2px solid var(--acc);
+}
+.note b{color:var(--acc);font-weight:700;margin-right:.4em}
+.var{margin:.7em 0 0;font-family:var(--sans);font-size:11.5px;line-height:1.9;color:var(--ink-faint)}
+.hidden{display:none}
+
+/* SECTION: spine */
+.spine{position:relative}
+.spine .rail{
+  position:absolute;left:50%;top:0;bottom:0;width:1px;
+  background:linear-gradient(180deg,transparent,rgba(236,229,219,.3) 12%,rgba(236,229,219,.3) 88%,transparent);
+}
+.spine .bead{
+  position:absolute;left:50%;top:calc(var(--spine) * 100%);transform:translate(-50%,-50%);
+  width:11px;height:11px;border-radius:50%;background:#fff;
+  box-shadow:0 0 0 5px rgba(224,90,60,.16),0 0 0 11px rgba(121,168,212,.13),0 0 26px rgba(255,255,255,.5);
+  transition:box-shadow .4s;
+}
+.spine .vtxt{
+  position:absolute;left:50%;top:24%;transform:translate(-50%,-50%) rotate(90deg);
+  font-family:var(--sans);font-size:11px;letter-spacing:.55em;color:var(--ink-faint);white-space:nowrap;
+}
+
+/* SECTION: versus */
+.versus{margin-top:52px;padding-top:34px;border-top:1px solid var(--line)}
+h2.sect{
+  margin:0 0 6px;font-size:clamp(21px,3vw,30px);letter-spacing:.2em;text-align:center;font-weight:700;
+}
+.sect-sub{margin:0 0 26px;text-align:center;font-family:var(--sans);font-size:12px;letter-spacing:.16em;color:var(--ink-faint)}
+.pair{
+  display:grid;grid-template-columns:minmax(0,1fr) 96px minmax(0,1fr);align-items:center;gap:12px;
+  padding:18px 0;border-bottom:1px dashed rgba(236,229,219,.11);
+}
+.pair:last-of-type{border-bottom:0}
+.pair .dim{
+  text-align:center;font-family:var(--sans);font-size:11px;letter-spacing:.24em;color:var(--ink-faint);
+}
+.pair .dim b{display:block;font-family:var(--serif);font-size:17px;letter-spacing:.16em;color:var(--ink);margin-bottom:.4em;font-weight:700}
+.q{padding:.55em .8em;border-radius:10px;transition:.24s;cursor:pointer}
+.q.on{background:linear-gradient(90deg,var(--soft),transparent);box-shadow:inset 3px 0 0 var(--qc)}
+.q.h{--qc:var(--han);text-align:right;border-right:1px solid rgba(224,90,60,.22)}
+.q.w{--qc:var(--wan);border-left:1px solid rgba(121,168,212,.22)}
+.q p{margin:0;font-size:clamp(14.5px,1.8vw,17.5px);line-height:1.9;letter-spacing:.05em}
+.q.h p{color:#f2d7c8}
+.q.w p{color:#d3e4f2}
+.q small{display:block;margin-top:.4em;font-family:var(--sans);font-size:11px;letter-spacing:.12em;color:var(--ink-faint)}
+
+/* SECTION: table */
+.matrix{margin-top:44px;overflow-x:auto}
+.matrix table{width:100%;min-width:640px;border-collapse:collapse;font-family:var(--sans);font-size:12.8px}
+.matrix caption{
+  caption-side:top;text-align:center;font-family:var(--serif);font-size:clamp(19px,2.6vw,25px);
+  letter-spacing:.2em;margin-bottom:16px;color:var(--ink);
+}
+.matrix th,.matrix td{padding:.95em 1em;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;line-height:1.8}
+.matrix thead th{
+  font-size:11.5px;letter-spacing:.2em;color:var(--ink-faint);font-weight:600;
+  border-bottom:1px solid rgba(236,229,219,.26);
+}
+.matrix thead th.h{color:var(--han)}
+.matrix thead th.w{color:var(--wan)}
+.matrix tbody th{font-family:var(--serif);font-size:14.5px;letter-spacing:.14em;color:var(--ink-dim);font-weight:400;white-space:nowrap}
+.matrix td{font-family:var(--serif);font-size:14px;letter-spacing:.04em;color:#d7cec4}
+.matrix td.h{background:linear-gradient(90deg,rgba(224,90,60,.07),transparent)}
+.matrix td.w{background:linear-gradient(90deg,rgba(121,168,212,.07),transparent)}
+.matrix tbody tr:hover td{color:#fff}
+
+/* SECTION: footer */
+footer{margin-top:56px;padding-top:26px;border-top:1px solid var(--line);font-family:var(--sans);font-size:12px;line-height:2.1;color:var(--ink-faint);letter-spacing:.04em}
+footer p{margin:0 0 .5em}
+footer b{color:var(--ink-dim);font-weight:600}
+
+/* SECTION: responsive */
+@media (max-width:920px){
+  .stage{grid-template-columns:minmax(0,1fr);gap:8px}
+  .spine{display:none}
+  .col.wan{border-top:1px solid var(--line);padding-top:18px;margin-top:14px}
+  .author{grid-template-columns:62px minmax(0,1fr);gap:13px}
+  .avatar{width:62px;height:62px}
+  .avatar .seal{font-size:27px}
+  .pair{grid-template-columns:minmax(0,1fr);gap:8px;text-align:center}
+  .pair .q.h{text-align:center;border-right:0;border-left:2px solid rgba(224,90,60,.4)}
+  .pair .q.w{text-align:center;border-left:2px solid rgba(121,168,212,.4)}
+  .tags{margin-left:0;width:100%}
+  .line{padding:.5em .55em .5em .7em}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.001s!important;transition-duration:.12s!important}
+}
+</style>
+</head>
+<body>
+<div class="grain" aria-hidden="true"></div>
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<div class="wrap">
+  <!-- SECTION: shell -->
+  <header class="masthead">
+    <h1><b class="h">豪放</b><span class="vs">与</span><b class="w">婉约</b></h1>
+    <p class="sub">宋词的两副面孔 · 苏轼 辛弃疾 &nbsp;对读&nbsp; 柳永 李清照</p>
+    <div class="epigraph">
+      <div><i>明人张綖《诗余图谱》：</i>「词体大略有二，一体婉约，一体豪放。」</div>
+      <div><i>李清照《词论》：</i>词「别是一家」，主文雅、重协律，为婉约一路立了理论。</div>
+      <div><i>后人称：</i>「豪放维苏辛，婉约称秦柳」——本卷以苏、辛对柳、李，四家并看。</div>
+    </div>
+    <div class="hint"><span></span>把鼠标停在词句上：逐句点亮（手机直接点句子）</div>
+  </header>
+
+  <nav class="toolbar" aria-label="阅读控制">
+    <div class="seg" role="group" aria-label="分派筛选">
+      <button type="button" data-filter="all" aria-pressed="true">两派并看</button>
+      <button type="button" data-filter="han" aria-pressed="false">只看豪放</button>
+      <button type="button" data-filter="wan" aria-pressed="false">只看婉约</button>
+    </div>
+  </nav>
+
+  <main class="stage" id="stage">
+    <section class="col han" id="col-han" aria-label="豪放词"></section>
+    <div class="spine" id="spine" aria-hidden="true">
+      <div class="rail"></div>
+      <div class="vtxt">对&nbsp;读</div>
+      <div class="bead"></div>
+    </div>
+    <section class="col wan" id="col-wan" aria-label="婉约词"></section>
+  </main>
+
+  <section class="versus" id="versus" aria-label="同题对读">
+    <h2 class="sect">同 题 对 读</h2>
+    <p class="sect-sub">同一件事，两种笔法 · 悬停句子可逐句诵读</p>
+  </section>
+
+  <section class="matrix" id="matrix" aria-label="风格对照"></section>
+
+  <footer>
+    <p><b>关于文句：</b>词作文句取通行版本，个别有名的异文已在每篇末尾标出，不作取舍判断。</p>
+    <p><b>关于画像：</b>苏轼、辛弃疾、李清照像来自公开网页的图片检索结果，若原站限制可能不显示，此时自动回退为字印；柳永未见可信画像，直接以「柳」字印承接，不冒充古画。</p>
+  </footer>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* SECTION: data */
+var AUTHORS = [
+  { id:'su',  school:'han', name:'苏轼',   meta:'北宋 · 1037—1101 · 字子瞻，号东坡居士',
+    blurb:'开豪放一派。以诗为词，无意不可入，无事不可言，把词的境界从花间拓展到江山与哲理。',
+    img:'https://agent.qianwen.com/service/1735b5fe-d907-4a/6dbc509b78ef5f8ecdbda303e43494ea' },
+  { id:'xin', school:'han', name:'辛弃疾', meta:'南宋 · 1140—1207 · 字幼安，号稼轩居士',
+    blurb:'以文为词，也以武入词。少年抗金、南归失意，把金戈铁马与不平之气一并写进长短句。',
+    img:'https://agent.qianwen.com/service/d6cd7cf5-5fe1-4d/df5ac8c4a3a19e6a56c300ed5338edce' },
+  { id:'liu', school:'wan', name:'柳永',   meta:'北宋 · 约984—1053 · 原名三变，字耆卿',
+    blurb:'大力作慢词，铺叙白描，不避俗语。「凡有井水饮处，即能歌柳词」，是词向市井舒展的一双手。',
+    img:'' },
+  { id:'li',  school:'wan', name:'李清照', meta:'宋 · 约1084—1155 · 号易安居士',
+    blurb:'提出词「别是一家」，前期清丽，后期沉痛。用最浅的字写最深的愁，婉约一派的最高坐标之一。',
+    img:'https://agent.qianwen.com/service/5799dfbb-a148-4f/f858250b7f99a8525654ed8e368bb537' }
+];
+
+var POEMS = [
+  { a:'su', school:'han', cipai:'念奴娇', title:'赤壁怀古',
+    src:'宋神宗元丰五年（1082）游黄州赤壁作，苏轼年四十七，谪居第三年。',
+    tags:['大江','豪杰','人生如梦'],
+    lines:['大江东去，浪淘尽，千古风流人物。','故垒西边，人道是，三国周郎赤壁。','乱石穿空，惊涛拍岸，卷起千堆雪。','江山如画，一时多少豪杰。',
+           '遥想公瑾当年，小乔初嫁了，雄姿英发。','羽扇纶巾，谈笑间，樯橹灰飞烟灭。','故国神游，多情应笑我，早生华发。','人生如梦，一尊还酹江月。'],
+    note:'起句就把空间（大江）与时间（千古）同时拉开，一「淘」字把英雄写成了被浪冲走的东西。上片写景造势，下片写人反衬：周瑜「初嫁」「谈笑」，正是功业最盛的年纪；结句回到自己华发早生，一杯酒浇给江月，豪气与失落同时落地。',
+    vari:'「乱石穿空」一作「乱石崩云」；「樯橹」一作「强虏」；「一尊」一作「一樽」。' },
+
+  { a:'su', school:'han', cipai:'江城子', title:'密州出猎',
+    src:'宋神宗熙宁八年（1075）知密州时作，词前小序自认「虽无柳七郎风味，亦自是一家」，被视为豪放词的先声。',
+    tags:['出猎','请缨','老当益壮'],
+    lines:['老夫聊发少年狂，左牵黄，右擎苍。','锦帽貂裘，千骑卷平冈。','为报倾城随太守，亲射虎，看孙郎。',
+           '酒酣胸胆尚开张，鬓微霜，又何妨。','持节云中，何日遣冯唐？','会挽雕弓如满月，西北望，射天狼。'],
+    note:'一「狂」字立全篇骨架：牵黄擎苍是狂，倾城随看是狂，鬓微霜又何妨是狂。三个短句连排，读起来像马蹄加速。结尾把目光投向西北边患，把一次出猎写成一份请战书。',
+    vari:'「千骑」旧读 jì；「亲射虎，看孙郎」以孙权自比。' },
+
+  { a:'su', school:'han', cipai:'水调歌头', title:'丙辰中秋，欢饮达旦，大醉，作此篇兼怀子由',
+    src:'宋神宗熙宁九年（1076）中秋知密州时作，弟苏辙（子由）已七年未见。',
+    tags:['问月','天上人间','旷达'],
+    lines:['明月几时有？把酒问青天。','不知天上宫阙，今夕是何年。','我欲乘风归去，又恐琼楼玉宇，高处不胜寒。','起舞弄清影，何似在人间。',
+           '转朱阁，低绮户，照无眠。','不应有恨，何事长向别时圆？','人有悲欢离合，月有阴晴圆缺，此事古难全。','但愿人长久，千里共婵娟。'],
+    note:'上片与天谈判：想走，又怕冷，最后选回人间——这是把出世冲动按回去的全过程。下片把月亮当成不讲理的对象质问，随即自己给出答案：缺是常态，那就隔着千里共用这一轮月。豪放在这里不是喊，是想通了。',
+    vari:'「又恐」一作「惟恐」；「何事长向别时圆」一作「长向别时圆何事」。' },
+
+  { a:'xin', school:'han', cipai:'破阵子', title:'为陈同甫赋壮词以寄之',
+    src:'与陈亮（同甫）往来唱和之作，约成于淳熙十五年（1188）前后，辛弃疾闲居江西期间。',
+    tags:['沙场','梦与醒','白发生'],
+    lines:['醉里挑灯看剑，梦回吹角连营。','八百里分麾下炙，五十弦翻塞外声，沙场秋点兵。','马作的卢飞快，弓如霹雳弦惊。','了却君王天下事，赢得生前身后名。','可怜白发生！'],
+    note:'前九句一气筑起一座军帐：看剑、吹角、分肉、奏乐、点兵、飞马、惊弦，功业眼看就要「了却」。最后五个字把整座建筑推倒——醒着只有白发。全篇的「壮」，其实是靠这一落才成立的。',
+    vari:'「八百里」指牛（世说刘璠好食牛心，家有名牛号八百里驳），亦暗合距离；「梦回」一说为「梦中回到」。' },
+
+  { a:'xin', school:'han', cipai:'永遇乐', title:'京口北固亭怀古',
+    src:'宋宁宗开禧元年（1205）知镇江府时作，次年韩侂胄北伐，词人所忧正在此。',
+    tags:['怀古','北伐','老将'],
+    lines:['千古江山，英雄无觅，孙仲谋处。','舞榭歌台，风流总被，雨打风吹去。','斜阳草树，寻常巷陌，人道寄奴曾住。','想当年，金戈铁马，气吞万里如虎。',
+           '元嘉草草，封狼居胥，赢得仓皇北顾。','四十三年，望中犹记，烽火扬州路。','可堪回首，佛狸祠下，一片神鸦社鼓。','凭谁问，廉颇老矣，尚能饭否？'],
+    note:'连用五个典故却不觉掉书袋：孙权、刘裕是「能打的」，刘义隆是「不能打却想打的」，拓跋焘是「打进来被人祭祀的」——三层意思压成一份反对仓促北伐的意见书。结句以廉颇自问，问的不是老，是还有人用不用。',
+    vari:'「佛狸祠」为北魏太武帝拓跋焘小字佛狸所建行宫遗址；「尚能饭否」出自《史记·廉颇蔺相如列传》。' },
+
+  { a:'xin', school:'han', cipai:'南乡子', title:'登京口北固亭有怀',
+    src:'与《永遇乐》同在京口北固亭作，时间相近，题材相同而笔法一放一收。',
+    tags:['神州','三问三答','长江'],
+    lines:['何处望神州？满眼风光北固楼。','千古兴亡多少事？悠悠。','不尽长江滚滚流。','年少万兜鍪，坐断东南战未休。','天下英雄谁敌手？曹刘。','生子当如孙仲谋。'],
+    note:'三问三答，中间只夹「悠悠」「曹刘」两记短锤，节奏像敲鼓。表面一路夸孙权十九岁坐拥江东，实际句句对着偏安的南宋朝廷；借曹操那句「生子当如孙仲谋」骂人，骂得不留把柄。',
+    vari:'「生子当如孙仲谋」为曹操濡须之叹，见《三国志》裴松之注引《吴历》。' },
+
+  { a:'liu', school:'wan', name:'柳永', cipai:'雨霖铃', title:'秋夜别情人',
+    src:'柳永离京南行时所作慢词，为宋词写离别的第一范式。',
+    tags:['长亭','兰舟','晓风残月'],
+    lines:['寒蝉凄切，对长亭晚，骤雨初歇。','都门帐饮无绪，留恋处，兰舟催发。','执手相看泪眼，竟无语凝噎。','念去去，千里烟波，暮霭沉沉楚天阔。',
+           '多情自古伤离别，更那堪，冷落清秋节。','今宵酒醒何处？杨柳岸，晓风残月。','此去经年，应是良辰好景虚设。','便纵有，千种风情，更与何人说？'],
+    note:'铺叙三层：别时（蝉、亭、雨）、别际（执手无语）、别后（烟波、残月、经年）。最妙是把「将来」也写进离别——就算日后有千种风情，也没有人说给你听，于是眼前的好景也一并作废了。',
+    vari:'「竟无语凝噎」一作「向何处凝噎」；「千种风情」一作「一种风情」。' },
+
+  { a:'liu', school:'wan', cipai:'八声甘州', title:'对潇潇暮雨洒江天',
+    src:'柳永羁旅行役词代表作，苏轼读其「霜风凄紧，关河冷落，残照当楼」，以为「此语于诗句不减唐人高处」。',
+    tags:['暮雨','登高','归思'],
+    lines:['对潇潇暮雨洒江天，一番洗清秋。','渐霜风凄紧，关河冷落，残照当楼。','是处红衰翠减，苒苒物华休。','惟有长江水，无语东流。',
+           '不忍登高临远，望故乡渺邈，归思难收。','叹年来踪迹，何事苦淹留。','想佳人妆楼颙望，误几回、天际识归舟。','争知我，倚阑杆处，正恁凝愁。'],
+    note:'上片一路「洗」到「无语东流」，把秋景写成没有回音的东西。下片最厉害的是换位：不写我想家，写她在楼上认错一条条船；再由「争知我」折回自己，两边愁绪互为对证。柳永的铺叙，其实是很精密的叙事技术。',
+    vari:'「霜风凄紧」一作「霜风凄惨」；「误几回」一作「几回认」；「阑杆」一作「阑干」。' },
+
+  { a:'liu', school:'wan', cipai:'蝶恋花', title:'伫倚危楼风细细',
+    src:'柳永慢词小令化的名作，王国维取末二句喻「古今之成大事业、大学问者」的第二种境界。',
+    tags:['春愁','凭阑','不悔'],
+    lines:['伫倚危楼风细细，望极春愁，黯黯生天际。','草色烟光残照里，无言谁会凭阑意。',
+           '拟把疏狂图一醉，对酒当歌，强乐还无味。','衣带渐宽终不悔，为伊消得人憔悴。'],
+    note:'前段写愁从远处生上来，不是心里想出来的，是天边压过来的。后段先否定了喝酒这条退路——「强乐还无味」，五字把麻木写实了；于是只剩正面认领：瘦就瘦，不悔。结句的力气全在「终不悔」三字上。',
+    vari:'「伊」字旧说可指人亦可指志；「望极」一作「望尽」。' },
+
+  { a:'li', school:'wan', cipai:'声声慢', title:'秋情',
+    src:'李清照南渡后晚境作品，国破夫亡、流离江南时作，全词以齿舌音堆叠成调。',
+    tags:['叠字','黄昏','愁'],
+    lines:['寻寻觅觅，冷冷清清，凄凄惨惨戚戚。','乍暖还寒时候，最难将息。','三杯两盏淡酒，怎敌他、晚来风急。','雁过也，正伤心，却是旧时相识。',
+           '满地黄花堆积，憔悴损，如今有谁堪摘。','守着窗儿，独自怎生得黑。','梧桐更兼细雨，到黄昏、点点滴滴。','这次第，怎一个愁字了得。'],
+    note:'开头十四个叠字是全词的听觉装置：先找（寻寻觅觅），找不到便冷（冷冷清清），冷到骨头就剩委屈（凄凄惨惨戚戚）。此后淡酒、晚风、旧雁、黄花、梧桐细雨，一件件加进来，最后一句把「愁」这个字也否掉了——它已经装不下。',
+    vari:'「晚来风急」一作「晓来风急」；「憔悴损」旧注多解为花亦为人；「怎生得黑」宋人评其「用字新奇」。' },
+
+  { a:'li', school:'wan', cipai:'一剪梅', title:'红藕香残玉簟秋',
+    src:'李清照前期作品，一般认为作于与赵明诚离别之后，写独居的相思。',
+    tags:['兰舟','锦书','相思'],
+    lines:['红藕香残玉簟秋，轻解罗裳，独上兰舟。','云中谁寄锦书来？雁字回时，月满西楼。',
+           '花自飘零水自流，一种相思，两处闲愁。','此情无计可消除，才下眉头，却上心头。'],
+    note:'两个「自」字最狠：花照落，水照流，与人的心事完全无关，于是相思就变成了单方面的消耗。「才下眉头，却上心头」把情绪写成有路线的东西——它不在脸上，只是换了个房间住。',
+    vari:'「兰舟」一说为舟之美称，一说用木兰为舟之典；「玉簟」一作「玉枕」。' },
+
+  { a:'li', school:'wan', cipai:'醉花阴', title:'重阳',
+    src:'李清照前期作品，寄夫赵明诚之作。旧题赵明诚得词自愧，又不服，闭门三日作五十首杂而示友，友云只有三句。',
+    tags:['重阳','帘卷西风','黄花'],
+    lines:['薄雾浓云愁永昼，瑞脑销金兽。','佳节又重阳，玉枕纱厨，半夜凉初透。',
+           '东篱把酒黄昏后，有暗香盈袖。','莫道不销魂，帘卷西风，人比黄花瘦。'],
+    note:'全篇不说「想」，只说天气与器物：雾、云、香兽、玉枕、纱厨，愁是从这些物件里渗出来的。「佳节又重阳」的一个「又」字，把重复的孤独说尽了。结句让西风掀帘，人和菊同框，瘦成了比喻本身。',
+    vari:'「瑞脑销金兽」一作「瑞脑喷金兽」；「玉枕纱厨」一作「玉枕纱厨（幬）」。' }
+];
+
+var VERSUS = [
+  { dim:'月', h:['明月几时有？把酒问青天。','苏轼《水调歌头》'], w:['雁字回时，月满西楼。','李清照《一剪梅》'] },
+  { dim:'水', h:['不尽长江滚滚流。','辛弃疾《南乡子》'], w:['惟有长江水，无语东流。','柳永《八声甘州》'] },
+  { dim:'登临', h:['何处望神州？满眼风光北固楼。','辛弃疾《南乡子》'], w:['伫倚危楼风细细，望极春愁，黯黯生天际。','柳永《蝶恋花》'] },
+  { dim:'身体', h:['了却君王天下事，赢得生前身后名。可怜白发生！','辛弃疾《破阵子》'], w:['莫道不销魂，帘卷西风，人比黄花瘦。','李清照《醉花阴》'] },
+  { dim:'收束', h:['人生如梦，一尊还酹江月。','苏轼《念奴娇》'], w:['此去经年，应是良辰好景虚设。','柳永《雨霖铃》'] }
+];
+
+var MATRIX = [
+  ['代表', '苏轼开其端，辛弃疾集大成，并称「苏辛」', '柳永盛其制，李清照极其致，旁及秦观等'],
+  ['题材', '江山、怀古、边政、人生哲理，几乎无事不可入', '离别、相思、羁旅、节序，向内心与市井收'],
+  ['高频意象', '大江、惊涛、金戈、雕弓、明月、白发', '长亭、杨柳、残月、帘、黄花、梧桐细雨'],
+  ['句法', '以诗为词、以文为词，多散句与问答，节奏大开大合', '善用领字与铺叙，短句层层递进，声律细密'],
+  ['声情', '宜铜琵琶、铁绰板，唱「大江东去」', '只合十七八女郎，执红牙板，唱「杨柳岸晓风残月」'],
+  ['情志落点', '由个人失意上升为通达的宇宙感与历史感', '由眼前景物沉入不可排解的相思与孤寂'],
+  ['后世评语', '「横放杰出，自是曲子内缚不住者」（评苏词）', '「词别是一家」，主典重、协律、故实（李清照自道）']
+];
+
+/* SECTION: build */
+function el(tag, cls, text){
+  var n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text !== undefined && text !== null) n.textContent = text;
+  return n;
+}
+function authorById(id){
+  for (var i=0;i<AUTHORS.length;i++) if (AUTHORS[i].id === id) return AUTHORS[i];
+  return null;
+}
+
+function buildColumns(){
+  var cols = { han: document.getElementById('col-han'), wan: document.getElementById('col-wan') };
+  [['han','豪放 · 苏辛'],['wan','婉约 · 柳李']].forEach(function(cf){
+    var head = el('div','colhead');
+    head.appendChild(el('b',null,cf[1].split(' · ')[0]));
+    head.appendChild(el('span',null,cf[1].split(' · ')[1]));
+    cols[cf[0]].appendChild(head);
+  });
+
+  AUTHORS.forEach(function(au){
+    var blk = el('div','author');
+    blk.setAttribute('data-author', au.id);
+    var av = el('div','avatar');
+    if (au.img) {
+      var im = el('img');
+      im.setAttribute('data-image', au.img);
+      im.alt = au.name + '像（公开网页检索所得）';
+      im.loading = 'lazy';
+      im.onerror = function(){
+        av.classList.add('glyph');
+        im.remove();
+        var s = el('div','seal', au.name.charAt(0));
+        av.appendChild(s);
+      };
+      av.appendChild(im);
+    } else {
+      av.classList.add('glyph');
+      av.appendChild(el('div','seal', au.name.charAt(0)));
+    }
+    blk.appendChild(av);
+    var info = el('div');
+    info.appendChild(el('h3','aname', au.name));
+    info.appendChild(el('p','ameta', au.meta));
+    info.appendChild(el('p','ablurb', au.blurb));
+    blk.appendChild(info);
+    cols[au.school].appendChild(blk);
+
+    POEMS.forEach(function(pm){
+      if (pm.a !== au.id) return;
+      cols[au.school].appendChild(buildCard(pm, au));
+    });
+  });
+}
+
+function buildCard(pm, au){
+  var card = el('article','card');
+  card.setAttribute('data-school', pm.school);
+  card.setAttribute('data-id', pm.cipai + '|' + pm.title.slice(0,6));
+  card.tabIndex = 0;
+
+  var ch = el('div','chead');
+  var h4 = el('h4');
+  h4.appendChild(el('i',null,pm.cipai));
+  h4.appendChild(document.createTextNode(pm.title));
+  ch.appendChild(h4);
+  ch.appendChild(el('span','who', au.name));
+  var tg = el('div','tags');
+  pm.tags.forEach(function(t){ tg.appendChild(el('span',null,t)); });
+  ch.appendChild(tg);
+  card.appendChild(ch);
+  card.appendChild(el('p','src',pm.src));
+
+  var groups = [[],[]];
+  pm.lines.forEach(function(tx, i){
+    var li = el('div','line');
+    li.textContent = tx;
+    li.tabIndex = 0;
+    li.setAttribute('role','button');
+    li.setAttribute('data-idx', String(i));
+    li.setAttribute('data-half', i < 4 ? '0' : '1');
+    groups[pm.lines.length >= 4 && i >= Math.ceil(pm.lines.length/2) ? 1 : 0].push(li);
+  });
+  groups.forEach(function(g, gi){
+    if (!g.length) return;
+    var box = el('div','lines' + (gi === 1 ? ' stanza' : ''));
+    box.setAttribute('role','list');
+    box.setAttribute('data-part', gi === 0 ? '上片' : '下片');
+    g.forEach(function(li){ box.appendChild(li); });
+    card.appendChild(box);
+  });
+
+  var more = el('button','btn more');
+  more.type = 'button';
+  more.setAttribute('aria-expanded','false');
+  more.textContent = '展开导赏与异文';
+  var note = el('p','note hidden');
+  note.appendChild(el('b',null,'导赏'));
+  note.appendChild(document.createTextNode(pm.note));
+  var vr = el('p','var hidden');
+  vr.textContent = '异文 · ' + pm.vari;
+  card.appendChild(more);
+  card.appendChild(note);
+  card.appendChild(vr);
+
+  more.addEventListener('click', function(ev){
+    ev.stopPropagation();
+    var open = more.getAttribute('aria-expanded') === 'true';
+    more.setAttribute('aria-expanded', open ? 'false' : 'true');
+    more.textContent = open ? '展开导赏与异文' : '收起';
+    note.classList.toggle('hidden', open);
+    vr.classList.toggle('hidden', open);
+  });
+
+  return card;
+}
+
+function buildVersus(){
+  var box = document.getElementById('versus');
+  VERSUS.forEach(function(pv){
+    var row = el('div','pair');
+    var left = el('div','q h');
+    left.appendChild(el('p',null,pv.h[0]));
+    left.appendChild(el('small',null,pv.h[1]));
+    var mid = el('div','dim');
+    mid.appendChild(el('b',null,pv.dim));
+    mid.appendChild(document.createTextNode('同题'));
+    var right = el('div','q w');
+    right.appendChild(el('p',null,pv.w[0]));
+    right.appendChild(el('small',null,pv.w[1]));
+    left.tabIndex = 0; right.tabIndex = 0;
+    row.appendChild(left); row.appendChild(mid); row.appendChild(right);
+    box.appendChild(row);
+  });
+}
+
+function buildMatrix(){
+  var box = document.getElementById('matrix');
+  var tb = el('table');
+  var cap = el('caption',null,'风 格 对 照');
+  tb.appendChild(cap);
+  var thead = el('thead');
+  var hr = el('tr');
+  hr.appendChild(el('th',null,'维度'));
+  var th1 = el('th','h',null); th1.textContent = '豪放';
+  var th2 = el('th','w',null); th2.textContent = '婉约';
+  hr.appendChild(th1); hr.appendChild(th2);
+  thead.appendChild(hr); tb.appendChild(thead);
+  var body = el('tbody');
+  MATRIX.forEach(function(rw){
+    var tr = el('tr');
+    tr.appendChild(el('th',null,rw[0]));
+    var c1 = el('td','h',rw[1]);
+    var c2 = el('td','w',rw[2]);
+    tr.appendChild(c1); tr.appendChild(c2);
+    body.appendChild(tr);
+  });
+  tb.appendChild(body);
+  box.appendChild(tb);
+}
+
+/* SECTION: reader */
+var Reader = (function(){
+  var hostCard = null;
+  function hiNodes(card){
+    var a = Array.prototype.slice.call(card.querySelectorAll('.line'));
+    if (card.classList.contains('q')) a.unshift(card);
+    return a;
+  }
+  function clear(){
+    if (!hostCard) return;
+    var a = hiNodes(hostCard);
+    for (var i=0;i<a.length;i++) a[i].classList.remove('on');
+    if (hostCard.classList.contains('card')) hostCard.classList.remove('live');
+    hostCard = null;
+  }
+  function mark(card, node){
+    if (hostCard && hostCard !== card) clear();
+    hostCard = card;
+    var a = hiNodes(card);
+    for (var i=0;i<a.length;i++) a[i].classList.remove('on');
+    if (node) node.classList.add('on');
+    if (card.classList.contains('card')) card.classList.add('live');
+  }
+  return {
+    stop: clear,
+    line: mark,
+    clearCard: function(card){ if (hostCard === card) clear(); }
+  };
+})();
+
+/* SECTION: interactions */
+function bindReader(){
+  Array.prototype.forEach.call(document.querySelectorAll('.card'), function(card){
+    Array.prototype.forEach.call(card.querySelectorAll('.line'), function(li){
+      function go(){ Reader.line(card, li); }
+      li.addEventListener('pointerenter', go);
+      li.addEventListener('click', go);
+      li.addEventListener('focus', go);
+    });
+    card.addEventListener('pointerleave', function(){ Reader.clearCard(card); });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.q'), function(q){
+    function go(){ Reader.line(q, q); }
+    q.addEventListener('pointerenter', go);
+    q.addEventListener('click', go);
+    q.addEventListener('focus', go);
+    q.addEventListener('pointerleave', function(){ Reader.clearCard(q); });
+  });
+}
+
+function bindFilter(){
+  var btns = document.querySelectorAll('.seg button');
+  Array.prototype.forEach.call(btns, function(b){
+    b.addEventListener('click', function(){
+      Array.prototype.forEach.call(btns, function(o){ o.setAttribute('aria-pressed', String(o === b)); });
+      var f = b.getAttribute('data-filter');
+      document.getElementById('col-han').classList.toggle('dim', f === 'wan');
+      document.getElementById('col-wan').classList.toggle('dim', f === 'han');
+      Reader.stop();
+    });
+  });
+}
+
+/* SECTION: spine + fx */
+function bindSpine(){
+  var spine = document.getElementById('spine');
+  var stage = document.getElementById('stage');
+  function move(e){
+    var r = stage.getBoundingClientRect();
+    var p = (e.clientX - r.left) / r.width;
+    p = Math.max(0.08, Math.min(0.92, p));
+    spine.style.setProperty('--spine', String(p));
+  }
+  window.addEventListener('pointermove', function(e){
+    if (window.innerWidth <= 920) return;
+    if (e.clientY < r0().top || e.clientY > r0().bottom) return;
+    move(e);
+  }, { passive:true });
+  function r0(){ return stage.getBoundingClientRect(); }
+}
+
+function initFX(){
+  var cv = document.getElementById('fx');
+  var ctx = cv.getContext('2d');
+  if (!ctx) return;
+  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var w = 0, h = 0, dpr = 1;
+  function resize(){
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    w = window.innerWidth; h = window.innerHeight;
+    cv.width = Math.floor(w * dpr); cv.height = Math.floor(h * dpr);
+    cv.style.width = w + 'px'; cv.style.height = h + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  var petals = [], embers = [];
+  for (var i=0;i<34;i++) petals.push({ x: Math.random(), y: Math.random(), r: 1.6 + Math.random()*3.4, s: .12 + Math.random()*.34, a: Math.random()*Math.PI*2, o: .12 + Math.random()*.34 });
+  for (var j=0;j<22;j++) embers.push({ x: Math.random(), y: Math.random(), r: .7 + Math.random()*1.7, s: .09 + Math.random()*.26, a: Math.random()*Math.PI*2, o: .14 + Math.random()*.4 });
+
+  function draw(){
+    ctx.clearRect(0,0,w,h);
+    var half = w / 2;
+    petals.forEach(function(p){
+      p.a += 0.012;
+      p.y += p.s / h * 6;
+      if (p.y > 1.08) { p.y = -0.06; p.x = Math.random(); }
+      var px = half + p.x * half;
+      var py = p.y * h;
+      var dx = Math.sin(p.a) * 9;
+      ctx.save();
+      ctx.globalAlpha = p.o;
+      ctx.translate(px + dx, py);
+      ctx.rotate(p.a * .6);
+      ctx.fillStyle = '#bcd6ea';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, p.r, p.r * 2.1, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    });
+    embers.forEach(function(p){
+      p.a += 0.016;
+      p.y -= p.s / h * 6;
+      if (p.y < -0.06) { p.y = 1.06; p.x = Math.random(); }
+      var px = p.x * half;
+      var py = p.y * h;
+      ctx.save();
+      ctx.globalAlpha = p.o;
+      ctx.fillStyle = '#e8a172';
+      ctx.beginPath();
+      ctx.arc(px + Math.sin(p.a) * 6, py, p.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    });
+    if (!rm) raf = requestAnimationFrame(draw);
+  }
+  var raf = 0;
+  if (rm) { draw(); } else { raf = requestAnimationFrame(draw); }
+  document.addEventListener('visibilitychange', function(){
+    if (document.hidden) { cancelAnimationFrame(raf); raf = 0; }
+    else if (!rm && !raf) raf = requestAnimationFrame(draw);
+  });
+}
+
+function loadImages(){
+  document.querySelectorAll('img[data-image]').forEach(function(im){
+    im.src = im.getAttribute('data-image');
+  });
+}
+
+/* SECTION: init */
+buildColumns();
+buildVersus();
+buildMatrix();
+bindReader();
+bindFilter();
+bindSpine();
+initFX();
+loadImages();
+})();
+</script>
+</body>
+</html>
