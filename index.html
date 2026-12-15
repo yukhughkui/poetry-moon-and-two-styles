@@ -1,0 +1,1474 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>古诗词里的月亮 · 交互长卷</title>
+<style>
+/* SECTION: base */
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:#05060d;color:#ece7dd;
+  font-family:"Songti SC","Source Han Serif SC","Noto Serif CJK SC","SimSun",serif;
+  overflow-x:hidden;-webkit-font-smoothing:antialiased;
+}
+:root{
+  --gold:#d9b877; --gold-dim:#9c8149; --jade:#7fbfa9;
+  --ink:#060810; --paper:#efe4cd; --paper-ink:#2c2419;
+  --sans:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+  --side: clamp(14px,3.2vw,46px);
+}
+a{color:inherit}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+
+/* SECTION: gl stage */
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0}
+#fallback-sky{position:fixed;inset:0;z-index:0;display:none;
+  background:linear-gradient(180deg,#0a0f2b 0%,#141a3c 45%,#241d3f 100%)}
+html.no-gl #gl{display:none}
+html.no-gl #fallback-sky{display:block}
+
+/* SECTION: atmosphere overlays */
+#dust{position:fixed;inset:0;z-index:1;pointer-events:none;overflow:hidden}
+#dust i{position:absolute;display:block;width:2px;height:2px;border-radius:50%;
+  background:rgba(255,246,214,.9);box-shadow:0 0 6px 1px rgba(255,238,190,.55);
+  opacity:0;animation:mote linear infinite}
+@keyframes mote{
+  0%{opacity:0;transform:translate3d(0,20px,0) scale(.6)}
+  12%{opacity:.85}
+  88%{opacity:.5}
+  100%{opacity:0;transform:translate3d(28px,-160px,0) scale(1.15)}
+}
+#clouds{position:fixed;inset:auto 0 0 0;height:52vh;z-index:2;pointer-events:none;opacity:.5;mix-blend-mode:screen}
+#clouds svg{position:absolute;bottom:-6%;left:0;width:190%;height:100%;animation:drift 96s linear infinite}
+#clouds svg:last-child{width:220%;bottom:-16%;opacity:.55;animation-duration:150s;animation-direction:reverse}
+@keyframes drift{from{transform:translate3d(0,0,0)}to{transform:translate3d(-42%,0,0)}}
+#ridge{position:fixed;inset:auto 0 0 0;height:44vh;z-index:3;pointer-events:none}
+#ridge svg{position:absolute;bottom:0;left:0;width:130%;height:100%}
+#grain{position:fixed;inset:0;z-index:4;pointer-events:none;opacity:.05;mix-blend-mode:overlay;
+  background-image:radial-gradient(rgba(255,255,255,.55) .6px,transparent .7px);
+  background-size:3px 3px}
+#vig{position:fixed;inset:0;z-index:5;pointer-events:none;
+  background:radial-gradient(120% 88% at 50% 34%,transparent 40%,rgba(3,4,10,.72) 100%)}
+
+/* SECTION: hud */
+#hud{position:fixed;z-index:22;top:clamp(12px,2.4vh,26px);left:var(--side);right:var(--side);
+  display:flex;justify-content:space-between;align-items:flex-start;gap:18px;
+  font-family:var(--sans);pointer-events:none}
+#hud .clock{display:flex;align-items:baseline;gap:12px}
+#hud .hx{font-family:var(--serif,inherit);font-size:clamp(19px,2.5vw,30px);letter-spacing:.2em;color:#f6efe0}
+#hud .hm{font-size:13px;letter-spacing:.3em;color:var(--gold);opacity:.92;font-variant-numeric:tabular-nums}
+#hud .sub{margin-top:6px;font-size:11px;letter-spacing:.26em;color:rgba(236,231,221,.5)}
+#hud .rt{text-align:right}
+#hud .phase{font-size:11px;letter-spacing:.26em;color:rgba(236,231,221,.55);margin-top:9px}
+#hud .phase b{color:#f4ead6;font-weight:600}
+.tools{display:flex;gap:8px;pointer-events:auto}
+.tools button{
+  padding:7px 13px;border:1px solid rgba(217,184,119,.32);border-radius:2px;
+  font-size:11px;letter-spacing:.2em;color:#e9dfc9;background:rgba(9,11,22,.5);
+  backdrop-filter:blur(7px);transition:.25s}
+.tools button:hover{border-color:var(--gold);color:#fff8e8;background:rgba(28,22,10,.6)}
+.tools button[aria-pressed="true"]{border-color:var(--gold);color:#12100a;background:var(--gold)}
+#vol{width:74px;height:22px;pointer-events:auto}
+
+/* SECTION: progress bar */
+#bar{position:fixed;z-index:21;left:0;right:0;bottom:0;height:2px;background:rgba(255,255,255,.06)}
+#bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold-dim),var(--gold),#fff3d4)}
+#bar b{position:absolute;top:-26px;left:0;transform:translateX(-50%);font-family:var(--sans);
+  font-size:10px;letter-spacing:.2em;color:rgba(236,231,221,.45);white-space:nowrap}
+
+/* SECTION: era rail */
+#rail{position:fixed;z-index:20;right:clamp(8px,1.6vw,22px);top:50%;transform:translateY(-50%);
+  display:flex;flex-direction:column;gap:2px}
+#rail button{position:relative;display:block;padding:9px 8px;font-size:11px;line-height:1.5;
+  writing-mode:vertical-rl;letter-spacing:.24em;color:rgba(236,231,221,.42);transition:.3s}
+#rail button::before{content:"";position:absolute;right:0;top:14%;height:72%;width:1px;background:rgba(236,231,221,.16)}
+#rail button:hover{color:#f4ead6}
+#rail button.act{color:var(--gold)}
+#rail button.act::before{background:var(--gold);box-shadow:0 0 10px rgba(217,184,119,.8)}
+
+/* SECTION: stage & 3D scene */
+#stage{position:relative;z-index:10;perspective:1400px;perspective-origin:50% 40%}
+.pad{padding:0 var(--side)}
+
+/* cover */
+#cover{min-height:100vh;display:grid;place-items:center;text-align:center;position:relative}
+#cover .wrap{transform-style:preserve-3d;padding:20px}
+.kicker{font-family:var(--sans);font-size:11px;letter-spacing:.62em;color:var(--gold);opacity:.9;text-indent:.62em}
+h1#title{margin:.24em 0 0;font-size:clamp(38px,8.4vw,104px);font-weight:400;letter-spacing:.1em;
+  color:#fbf5e8;text-shadow:0 0 44px rgba(217,184,119,.34),0 2px 0 rgba(0,0,0,.4)}
+h1#title span{display:inline-block;animation:bloom 1.5s cubic-bezier(.2,.9,.2,1) both}
+@keyframes bloom{from{opacity:0;transform:translate3d(0,46px,-160px) rotateX(38deg);filter:blur(9px)}
+  to{opacity:1;transform:none;filter:none}}
+.rule{width:min(340px,62vw);height:1px;margin:26px auto;background:linear-gradient(90deg,transparent,var(--gold),transparent);opacity:.7}
+.lead{max-width:34em;margin:0 auto;font-size:clamp(14px,1.7vw,17px);line-height:2.1;color:rgba(236,231,221,.76)}
+#unroll{margin-top:30px;padding:13px 34px;border:1px solid rgba(217,184,119,.5);color:var(--gold);
+  font-size:13px;letter-spacing:.42em;text-indent:.42em;transition:.3s;position:relative;overflow:hidden}
+#unroll:hover{color:#12100a;background:var(--gold);border-color:var(--gold)}
+#unroll::after{content:"";position:absolute;inset:0;background:linear-gradient(120deg,transparent 20%,rgba(255,255,255,.6),transparent 80%);
+  transform:translateX(-110%)}
+#unroll:hover::after{animation:shine 1.1s ease}
+@keyframes shine{to{transform:translateX(110%)}}
+.scrollhint{margin-top:52px;font-family:var(--sans);font-size:10px;letter-spacing:.4em;color:rgba(236,231,221,.4)}
+.scrollhint i{display:block;width:1px;height:44px;margin:12px auto 0;background:linear-gradient(#d9b877,transparent);animation:tap 2.4s ease-in-out infinite}
+@keyframes tap{0%,100%{transform:scaleY(.4);opacity:.4;transform-origin:top}50%{transform:scaleY(1);opacity:1;transform-origin:top}}
+
+/* SECTION: era 卷首 divider */
+.era{position:relative}
+.era-head{min-height:92vh;display:flex;align-items:center;gap:clamp(18px,4vw,54px);padding:14vh var(--side) 6vh;
+  transform-style:preserve-3d}
+.era-head .juanbox{position:relative;flex:0 0 auto;writing-mode:vertical-rl;
+  font-size:clamp(30px,5.2vw,62px);letter-spacing:.3em;color:#f8f1e2;
+  padding:.5em .18em;border-left:1px solid rgba(217,184,119,.26);border-right:1px solid rgba(217,184,119,.26)}
+.era-head .juanbox small{font-size:.34em;letter-spacing:.4em;color:var(--gold);opacity:.9}
+.era-head .hside{max-width:40em}
+.era-head .yname{font-size:clamp(34px,6vw,74px);letter-spacing:.14em;color:#fbf5e8;line-height:1.2}
+.era-head .span{margin-top:12px;font-family:var(--sans);font-size:11px;letter-spacing:.34em;color:var(--gold)}
+.era-head .hour{margin-top:8px;font-family:var(--sans);font-size:11px;letter-spacing:.3em;color:rgba(236,231,221,.46)}
+.era-head .lead2{margin-top:20px;font-size:clamp(14px,1.7vw,17px);line-height:2.1;color:rgba(236,231,221,.78)}
+.era-head .seal{position:relative;width:64px;height:64px;flex:0 0 auto;margin-left:auto;
+  background:linear-gradient(160deg,#b8352c,#8d2119);border-radius:5px;
+  box-shadow:0 0 0 1px rgba(255,255,255,.16) inset,0 10px 30px rgba(140,30,20,.4);
+  display:grid;place-items:center;transform:rotate(-4deg);opacity:.94}
+.era-head .seal em{font-style:normal;writing-mode:vertical-rl;color:#ffeccd;font-size:13px;letter-spacing:.14em}
+
+/* SECTION: card 3D 展卷 */
+.cards{padding:2vh var(--side) 12vh;display:grid;gap:clamp(18px,3vw,34px);
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,372px),1fr));transform-style:preserve-3d}
+.card{
+  position:relative;padding:clamp(20px,2.6vw,34px);border-radius:3px;
+  background:linear-gradient(180deg,rgba(16,19,36,.82),rgba(9,11,24,.9));
+  border:1px solid rgba(217,184,119,.17);
+  box-shadow:0 26px 60px -28px rgba(0,0,0,.9),0 0 0 1px rgba(255,255,255,.02) inset;
+  transform-style:preserve-3d;transition:border-color .4s,box-shadow .5s,background .5s;
+  will-change:transform,opacity,filter}
+.card::after{content:"";position:absolute;inset:7px;border:1px solid rgba(217,184,119,.1);pointer-events:none}
+.card:hover{border-color:rgba(217,184,119,.55);background:linear-gradient(180deg,rgba(24,27,48,.9),rgba(11,13,28,.94))}
+html.js-anim .card:not(.in){opacity:0;transform:translate3d(0,64px,-300px) rotateX(30deg);filter:blur(10px)}
+.card.in{
+  opacity:var(--op,1);
+  transform:translate3d(0,calc(var(--ty,0)*1px),calc(var(--tz,0)*1px)) rotateX(calc(var(--rx,0)*1deg));
+  filter:blur(calc((1 - var(--op,1))*5px)) saturate(calc(.82 + var(--op,1)*.22));
+  transition:opacity .7s ease,transform .75s cubic-bezier(.16,.84,.24,1),filter .7s ease,
+             border-color .4s,box-shadow .5s,background .5s}
+html[data-speed="1"] .card.in{transition-duration:1.35s,1.45s,1.35s,.4s,.5s,.5s}
+html[data-speed="2"] .card.in{transition-duration:.4s,.45s,.4s,.3s,.4s,.4s}
+.era-head{transform:translate3d(0,calc(var(--hy,0)*1px),calc(var(--hz,0)*1px));
+  opacity:var(--hop,1);transition:opacity .8s ease}
+.card .top{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+.card .ttl{font-size:clamp(20px,2.5vw,27px);letter-spacing:.1em;color:#f8f2e6}
+.card .who{margin-top:8px;font-family:var(--sans);font-size:11px;letter-spacing:.24em;color:rgba(236,231,221,.5)}
+.card .who b{color:var(--gold);font-weight:600}
+.card .mini{position:relative;width:44px;height:44px;flex:0 0 auto;border-radius:50%;
+  background:#191c30;overflow:hidden;box-shadow:0 0 22px rgba(240,225,190,.2)}
+.card .mini i{position:absolute;inset:0;border-radius:50%;background:#f6ecd2;
+  transform:translateX(var(--shift,0))}
+.card .mini::after{content:"";position:absolute;inset:-40%;border-radius:50%;
+  background:radial-gradient(circle,rgba(255,240,200,.3),transparent 62%)}
+.card .verse{margin:22px 0 0;font-size:clamp(16px,2vw,20px);line-height:2.05;letter-spacing:.06em;color:#e7dfcf}
+.card .famous{margin:20px 0 0;padding:14px 0 0;border-top:1px dashed rgba(217,184,119,.24);
+  font-size:clamp(16px,2.1vw,21px);letter-spacing:.1em;color:var(--gold);line-height:1.95}
+.card .famous::before{content:"名句";font-family:var(--sans);display:inline-block;margin-right:.9em;
+  font-size:9px;letter-spacing:.3em;color:rgba(217,184,119,.6);vertical-align:.32em}
+.card .chips{margin-top:18px;display:flex;flex-wrap:wrap;gap:6px}
+.card .chips span{font-family:var(--sans);font-size:10px;letter-spacing:.2em;color:rgba(236,231,221,.6);
+  border:1px solid rgba(255,255,255,.13);padding:4px 9px;border-radius:2px}
+.card .open{margin-top:18px;font-family:var(--sans);font-size:11px;letter-spacing:.3em;color:var(--gold);
+  border-bottom:1px solid rgba(217,184,119,.4);padding-bottom:3px;align-self:flex-start}
+.card .open:hover{color:#fff3d8;border-color:#fff3d8}
+.card.dim{opacity:.16!important;filter:grayscale(.7)}
+.card.live{border-color:rgba(217,184,119,.6);box-shadow:0 30px 70px -26px rgba(0,0,0,.95),0 0 44px -10px rgba(217,184,119,.34)}
+
+/* SECTION: filter */
+#filter{padding:0 var(--side) 4vh;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#filter .lab{font-family:var(--sans);font-size:10px;letter-spacing:.34em;color:rgba(236,231,221,.42);margin-right:6px}
+#filter button{font-family:var(--sans);font-size:11px;letter-spacing:.2em;padding:7px 13px;border-radius:2px;
+  border:1px solid rgba(255,255,255,.12);color:rgba(236,231,221,.7);background:rgba(255,255,255,.03);transition:.25s}
+#filter button:hover{border-color:rgba(217,184,119,.6);color:#f6ecd2}
+#filter button.act{background:var(--gold);color:#141108;border-color:var(--gold)}
+
+/* SECTION: sheet 展开阅读 */
+#sheet{position:fixed;inset:0;z-index:40;display:none;place-items:center;padding:clamp(10px,3vh,34px) var(--side);
+  background:rgba(3,4,10,.72);backdrop-filter:blur(10px)}
+#sheet.on{display:grid;animation:fadein .35s ease}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+#sheet .page{position:relative;max-width:min(1080px,100%);max-height:100%;overflow:auto;
+  background:
+    radial-gradient(120% 80% at 12% 0%,rgba(255,255,255,.6),transparent 60%),
+    linear-gradient(175deg,#f3e9d4,#e6d8bd 60%,#dccbaf);
+  color:var(--paper-ink);padding:clamp(24px,4vw,52px);border-radius:2px;
+  box-shadow:0 50px 120px -30px rgba(0,0,0,.9);
+  transform:rotateX(9deg) translateZ(-60px) scale(.96);opacity:0;transition:.5s cubic-bezier(.2,.9,.2,1)}
+#sheet.on .page{transform:none;opacity:1}
+#sheet .page::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background-image:repeating-linear-gradient(90deg,transparent 0 46px,rgba(120,90,40,.08) 46px 47px)}
+#sheet .sh-top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+#sheet h3{margin:0;font-size:clamp(22px,3.4vw,34px);letter-spacing:.08em}
+#sheet .meta{font-family:var(--sans);font-size:11px;letter-spacing:.24em;color:rgba(44,36,25,.6);margin-top:8px}
+#sheet .x{font-family:var(--sans);font-size:12px;letter-spacing:.2em;color:rgba(44,36,25,.62);padding:6px 10px;border:1px solid rgba(44,36,25,.28)}
+#sheet .x:hover{color:#8d2119;border-color:#8d2119}
+#sheet body-text,#sheet .cols{margin-top:26px;display:grid;gap:clamp(18px,3vw,34px);
+  grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start;position:relative}
+#sheet .vt{writing-mode:vertical-rl;font-size:clamp(16px,2vw,22px);line-height:2.2;letter-spacing:.1em;
+  max-height:min(56vh,520px);overflow:hidden;text-align:start;color:#241c12}
+#sheet .vt p{margin:0 0 1.1em}
+#sheet .vt p.fam{color:#8d2119}
+#sheet .bt h4{margin:0 0 .7em;font-family:var(--sans);font-size:11px;letter-spacing:.34em;color:#8d2119}
+#sheet .bt{font-family:var(--sans);font-size:13.5px;line-height:2.05;color:#3a2f21}
+#sheet .bt ol{margin:0 0 22px;padding-left:1.4em}
+#sheet .bt li{margin-bottom:.55em}
+#sheet .appr{font-family:var(--serif,inherit);font-size:14.5px;line-height:2.15;color:#2c2419;
+  background:rgba(255,255,255,.4);padding:16px 18px;border-left:2px solid #8d2119}
+#sheet .acts{margin-top:26px;display:flex;gap:10px;flex-wrap:wrap}
+#sheet .acts button{font-family:var(--sans);font-size:11px;letter-spacing:.24em;padding:9px 16px;
+  border:1px solid rgba(44,36,25,.3);color:#3a2f21;transition:.25s}
+#sheet .acts button:hover{background:#8d2119;color:#fff3e2;border-color:#8d2119}
+#sheet .stamp{position:absolute;right:clamp(16px,3vw,40px);bottom:clamp(14px,3vw,34px);
+  width:74px;height:74px;display:grid;place-items:center;border:2px solid rgba(141,33,25,.7);
+  color:rgba(141,33,25,.78);font-size:13px;letter-spacing:.1em;writing-mode:vertical-rl;
+  transform:rotate(-6deg);opacity:.8;border-radius:4px}
+
+/* SECTION: tail */
+#tail{padding:16vh var(--side) 22vh;max-width:56em}
+#tail h2{font-size:clamp(24px,4vw,40px);letter-spacing:.14em;color:#f8f2e6;margin:0 0 .8em}
+#tail p{font-size:15px;line-height:2.2;color:rgba(236,231,221,.7)}
+#tail .note{font-family:var(--sans);font-size:12px;line-height:2.1;color:rgba(236,231,221,.44);
+  border-top:1px solid rgba(255,255,255,.1);padding-top:18px;margin-top:26px}
+#tail .note b{color:var(--gold);font-weight:600}
+
+/* SECTION: toast */
+#toast{position:fixed;z-index:60;left:50%;bottom:44px;transform:translate(-50%,20px);
+  font-family:var(--sans);font-size:12px;letter-spacing:.18em;padding:11px 20px;border-radius:2px;
+  background:rgba(10,12,24,.92);border:1px solid rgba(217,184,119,.42);color:#f2e8d5;
+  opacity:0;pointer-events:none;transition:.35s}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* SECTION: responsive */
+@media (max-width:900px){
+  #hud .sub{display:none}
+  #rail{gap:0}
+  #rail button{padding:7px 5px;font-size:10px}
+  .era-head{flex-direction:column;align-items:flex-start;min-height:auto;padding-top:12vh}
+  .era-head .seal{margin-left:0}
+  #sheet .cols{grid-template-columns:minmax(0,1fr)}
+  #sheet .vt{writing-mode:horizontal-tb;max-height:none;overflow:auto}
+  #sheet .page::before{display:none}
+}
+@media (max-width:640px){
+  #rail{display:none}
+  .tools button:nth-child(2){display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- SECTION: gl canvas -->
+<canvas id="gl" aria-hidden="true"></canvas>
+<div id="fallback-sky" aria-hidden="true"></div>
+
+<script id="vs-moon" type="x-shader/x-vertex">
+attribute vec2 a_pos;
+void main(){ gl_Position = vec4(a_pos, 0.0, 1.0); }
+</script>
+
+<script id="fs-moon" type="x-shader/x-fragment">
+precision highp float;
+uniform vec2  u_res;
+uniform float u_time;
+uniform float u_prog;      /* 卷轴进度 0..1 */
+uniform vec3  u_sky_top;
+uniform vec3  u_sky_mid;
+uniform vec3  u_sky_bot;
+uniform vec3  u_moon_col;
+uniform vec3  u_light;     /* 月光方向（视图空间） */
+uniform float u_lit;       /* 照亮比例 */
+uniform float u_scale;
+uniform vec2  u_moon;      /* 屏幕空间圆心 */
+uniform vec2  u_par;       /* 鼠标视差 */
+uniform float u_star;      /* 星空强度 */
+
+float hash11(float p){ p = fract(p*0.1031); p *= p+33.33; p *= p+p; return fract(p); }
+float hash21(vec2 p){ vec3 q = fract(vec3(p.xyx)*0.1031); q += dot(q, q+33.33); return fract((q.x+q.y)*q.z); }
+vec2 hash22(vec2 p){
+  float n = sin(dot(p, vec2(41.0, 289.0)));
+  return fract(vec2(262144.0, 32768.0)*n)*2.0-1.0;
+}
+float vnoise(vec2 p){
+  vec2 i = floor(p), f = fract(p);
+  vec2 u = f*f*(3.0-2.0*f);
+  float a = hash21(i), b = hash21(i+vec2(1.0,0.0));
+  float c = hash21(i+vec2(0.0,1.0)), d = hash21(i+vec2(1.0,1.0));
+  return mix(mix(a,b,u.x), mix(c,d,u.x), u.y);
+}
+float fbm(vec2 p){
+  float v = 0.0, a = 0.5;
+  for(int i=0;i<5;i++){ v += a*vnoise(p); p = p*2.07 + 11.3; a *= 0.5; }
+  return v;
+}
+float fbm3(vec3 p){
+  float v = 0.0, a = 0.5;
+  mat2 r = mat2(0.80,0.60,-0.60,0.80);
+  for(int i=0;i<4;i++){
+    v += a*fbm(p.xy*r + p.z*1.7);
+    p = vec3(p.zx*1.9 + 3.1, p.y*1.9 - 2.2, p.yx*1.9);
+    a *= 0.52;
+  }
+  return v;
+}
+/* 月面高度：环形山 + 月海 + 辐射纹 */
+float moonHeight(vec3 n){
+  vec2 uv = vec2(atan(n.z, n.x), asin(clamp(n.y,-1.0,1.0)));
+  float mare = smoothstep(0.46, 0.68, fbm(uv*1.9 + vec2(1.3,4.1)));
+  float cr_small = fbm(uv*11.0);
+  float cr_big   = fbm(uv*3.1 + 7.0);
+  vec2 c = uv*4.0;
+  float crater = 0.0;
+  for(int i=0;i<3;i++){
+    float fi = float(i);
+    vec2 cc = hash22(floor(c*(1.0+fi*0.7)))*0.5;
+    float d = length(fract(c*(1.0+fi*0.7)) - 0.5 - cc*0.0);
+    crater += smoothstep(0.22, 0.0, abs(d-0.13)*(1.0+fi));
+  }
+  float rays = pow(max(0.0, fbm(uv*6.5 + 2.0)), 3.0)*1.6;
+  return mare*(-0.10) + cr_small*0.035 + crater*0.022 + cr_big*0.02 + rays*0.01;
+}
+vec3 moonNormal(vec3 n){
+  float e = 0.012;
+  vec3 t = normalize(cross(n, vec3(0.0,1.0,0.0)) + vec3(0.001,0.0,0.0));
+  vec3 b = cross(n, t);
+  float h0 = moonHeight(n);
+  return normalize(n - (t*(moonHeight(normalize(n+t*e))-h0) + b*(moonHeight(normalize(n+b*e))-h0))*7.0);
+}
+vec3 skyColor(vec2 uv){
+  float y = uv.y*0.5+0.5;
+  vec3 c = mix(u_sky_bot, u_sky_mid, smoothstep(0.0,0.55,y));
+  c = mix(c, u_sky_top, smoothstep(0.45,1.0,y));
+  return c;
+}
+float starField(vec2 uv, float seed){
+  vec2 g = uv*210.0;
+  vec2 id = floor(g), f = fract(g);
+  float h = hash21(id + seed);
+  if(h < 0.955) return 0.0;
+  vec2 sp = hash22(id) * 0.4 + 0.5;
+  float d = length(f - sp);
+  float tw = 0.55 + 0.45*sin(u_time*(1.4+h*4.0) + h*44.0);
+  return smoothstep(0.075, 0.0, d) * pow(h, 3.0) * 26.0 * tw;
+}
+void main(){
+  vec2 uv = (gl_FragCoord.xy*2.0 - u_res) / u_res.y;
+  vec3 col = skyColor(uv + u_par*0.02);
+
+  /* 银河带 */
+  float band = smoothstep(0.42, 0.0, abs(uv.y*0.72 + uv.x*0.34 - 0.1));
+  float milky = band * (0.35 + 0.65*fbm(uv*3.2 + u_time*0.008));
+  col += vec3(0.42,0.46,0.72) * milky * 0.085 * u_star;
+  col += vec3(starField(uv, 0.0) + starField(uv*1.7, 31.0)) * u_star;
+
+  /* 云气 */
+  float cl = fbm(uv*1.5 + vec2(u_time*0.012, -u_time*0.006));
+  cl = smoothstep(0.55, 0.95, cl) * smoothstep(0.1, 0.55, uv.y*0.5+0.5);
+  col = mix(col, col + vec3(0.30,0.28,0.40)*0.55, cl*0.5);
+
+  /* 月亮：解析求交 + 高度位移细化法线 */
+  vec2 mc = u_moon + u_par*0.06;
+  float R = u_scale;
+  vec2 p = uv - mc;
+  float d2 = dot(p,p);
+  if(d2 < R*R*1.9){
+    vec3 ro = vec3(0.0,0.0,-2.4);
+    vec3 rd = normalize(vec3(p, -1.4));
+    vec3 oc = ro;
+    float b = dot(oc, rd);
+    float c = dot(oc,oc) - R*R;
+    float hh = b*b - c;
+    if(hh > 0.0){
+      float t = -b - sqrt(hh);
+      vec3 pos = ro + rd*t;
+      vec3 n0 = normalize(pos);
+      float hgt = moonHeight(n0);
+      vec3 n = moonNormal(n0);
+      float diff = max(dot(n, u_light), 0.0);
+      float amb = 0.045 + 0.03*max(dot(n, vec3(0.0,0.35,0.9)), 0.0);
+      float rim = pow(1.0 - max(dot(n, -rd), 0.0), 2.6);
+      float shade = smoothstep(0.0, 0.12, diff);
+      vec3 surf = u_moon_col * (0.86 + hgt*1.9);
+      surf *= 0.72 + 0.28*fbm3(n0*7.0);
+      vec3 lit = surf*(diff*1.25 + amb) + vec3(1.0,0.93,0.76)*rim*0.22*shade;
+      /* 暗面地照 */
+      lit += vec3(0.055,0.075,0.14)*(1.0-shade)*0.9;
+      float cover = 1.0 - smoothstep(R*0.982, R*1.018, length(p));
+      col = mix(col, lit, clamp(cover,0.0,1.0));
+    }
+    /* 月晕 / 大气辉光 */
+    float gl = pow(max(0.0, 1.0 - length(p)/(R*2.9)), 3.2);
+    col += u_moon_col * gl * (0.30 + 0.36*u_lit) * (1.0 - smoothstep(R*0.98, R*1.22, length(p)) + 0.55);
+    float halo = exp(-max(0.0, length(p)-R)/(R*1.15));
+    col += vec3(0.60,0.66,0.95) * halo * 0.10;
+  }
+
+  /* 流星 */
+  float seg = floor(u_time*0.24);
+  float rs = hash11(seg);
+  float lt = fract(u_time*0.24);
+  if(lt < 0.30){
+    vec2 s0 = vec2(hash11(rs*7.1)*2.6-1.6, hash11(rs*3.3)*0.9+0.15);
+    vec2 dir = normalize(vec2(-0.75, -0.66));
+    vec2 q = uv - (s0 + dir*lt*4.6);
+    float proj = clamp(dot(q, dir), 0.0, 0.55);
+    float perp = length(q - dir*proj);
+    float tr = smoothstep(0.0045, 0.0, perp) * (1.0 - proj/0.55);
+    col += vec3(1.0,0.96,0.86) * tr * 1.5 * u_star;
+  }
+
+  /* 地平线暖尘 */
+  float haze = smoothstep(0.28, -0.62, uv.y);
+  col += mix(vec3(0.30,0.16,0.06), vec3(0.05,0.05,0.12), u_prog) * haze * 0.42;
+
+  col = pow(max(col, 0.0), vec3(0.92));
+  col *= 1.0 - 0.18*length(uv*vec2(0.28,0.42));
+  gl_FragColor = vec4(col, 1.0);
+}
+</script>
+
+<div id="dust" aria-hidden="true"></div>
+<div id="clouds" aria-hidden="true">
+  <svg viewBox="0 0 1200 300" preserveAspectRatio="none"><path d="M0 250 C120 190 200 235 300 200 C420 158 470 215 580 190 C700 162 760 210 880 186 C980 166 1060 208 1200 176 L1200 300 L0 300Z" fill="rgba(120,120,170,.16)"/></svg>
+  <svg viewBox="0 0 1200 300" preserveAspectRatio="none"><path d="M0 270 C160 215 240 258 360 228 C500 192 540 240 660 216 C800 188 850 236 1000 210 C1090 194 1140 224 1200 212 L1200 300 L0 300Z" fill="rgba(90,95,140,.2)"/></svg>
+</div>
+<div id="ridge" aria-hidden="true">
+  <svg id="r3" viewBox="0 0 1400 320" preserveAspectRatio="none"><path id="p3" d="M0 214 L112 178 L196 206 L308 150 L392 196 L520 132 L612 190 L742 146 L858 204 L980 162 L1090 208 L1204 158 L1310 202 L1400 176 L1400 320 L0 320Z"/></svg>
+  <svg id="r2" viewBox="0 0 1400 320" preserveAspectRatio="none"><path id="p2" d="M0 256 L128 224 L236 252 L360 210 L470 246 L602 214 L716 250 L848 218 L962 254 L1094 222 L1216 256 L1330 228 L1400 248 L1400 320 L0 320Z"/></svg>
+  <svg id="r1" viewBox="0 0 1400 320" preserveAspectRatio="none"><path id="p1" d="M0 292 L152 268 L282 290 L414 264 L548 288 L690 266 L822 292 L960 270 L1096 292 L1240 272 L1400 294 L1400 320 L0 320Z"/></svg>
+</div>
+<div id="grain" aria-hidden="true"></div>
+<div id="vig" aria-hidden="true"></div>
+
+<header id="hud">
+  <div>
+    <div class="clock"><span class="hx" id="hx">黄昏</span><span class="hm" id="hm">19:12</span></div>
+    <div class="sub" id="hsub">先秦 · 卷一</div>
+  </div>
+  <div class="rt">
+    <div class="tools">
+      <button id="music" aria-pressed="false">音乐 关</button>
+      <input id="vol" type="range" min="0" max="100" value="58" aria-label="音量">
+      <button id="speed">卷速 中</button>
+    </div>
+    <div class="phase">当前月相 <b id="hphase">满月</b></div>
+  </div>
+</header>
+
+<nav id="rail" aria-label="朝代导航"></nav>
+<div id="bar"><i></i><b></b></div>
+
+<main id="stage">
+
+  <!-- SECTION: cover -->
+  <section id="cover">
+    <div class="wrap">
+      <div class="kicker">自《诗经》至宋词 · 七朝二十二人</div>
+      <h1 id="title"></h1>
+      <div class="rule"></div>
+      <p class="lead">向下展卷，天色从黄昏一路沉入深夜。<br>月亮会随你读到的那一首诗，真的亏下去，再圆回来。</p>
+      <button id="unroll">展卷听乐</button>
+      <div class="scrollhint">滚动即入夜<i></i></div>
+    </div>
+  </section>
+
+  <!-- SECTION: filter -->
+  <div id="filter"></div>
+
+  <!-- SECTION: eras -->
+  <div id="eras"></div>
+
+  <!-- SECTION: tail -->
+  <section id="tail">
+    <h2>卷尾 · 题记</h2>
+    <p>卷中共取二十六处月色，起于《陈风》那一夜「月出皎兮」，止于姜夔二十四桥下的「冷月无声」。九百余年里，中国人把思念、哲思、乡愁与亡国之痛，一件一件挂到同一个月亮上——月本无一物，因诗而有情。</p>
+    <p>此卷为交互可视化创作，非学术出版物。天色与时辰按传统十二时段拟构，仅作氛围示意；月相依词意设定，与史实天文无关。</p>
+    <div class="note">
+      <b>史料与原文</b>　诗词正文依通行本录入，异文于各篇注中说明；《短歌行》《春江花月夜》《月赋》《雨霖铃》《扬州慢》《水调歌头》等取节选，均在篇下标注。<br>
+      <b>视觉</b>　背景为 WebGL 逐像素着色的三维月亮：月海、环形山与辐射纹由噪声函数即时生成，明界线按当前月相实时计算；山脊、云气、星野同为程序绘制，未使用任何外部图片与字体。<br>
+      <b>音乐</b>　全部为浏览器即时合成，无任何音频文件：每一朝代备主题动机、和声进行、节奏型与配器，随卷轴进度自动换段。
+    </div>
+  </section>
+
+</main>
+
+<!-- SECTION: sheet -->
+<div id="sheet" role="dialog" aria-modal="true" aria-label="篇目全文">
+  <div class="page">
+    <div class="sh-top">
+      <div>
+        <h3 id="sp-ttl"></h3>
+        <div class="meta" id="sp-meta"></div>
+      </div>
+      <button class="x" id="sp-close">收 起</button>
+    </div>
+    <div class="cols">
+      <div class="vt" id="sp-vt"></div>
+      <div class="bt">
+        <h4>注 释</h4>
+        <ol id="sp-ann"></ol>
+        <h4>导 赏</h4>
+        <div class="appr" id="sp-appr"></div>
+        <div class="acts">
+          <button id="sp-say">吟 诵</button>
+          <button id="sp-stop">止</button>
+          <button id="sp-next">下一篇 →</button>
+        </div>
+      </div>
+    </div>
+    <div class="stamp" id="sp-stamp">月泉</div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* SECTION: data */
+var ERAS = [
+  { id: 'preqin', juan: '卷一', name: '先秦', span: '约前11世纪 — 前221年', hour: '黄昏 · 戌时',
+    lead: '月亮第一次成为情感的镜子。《诗经》里的月色还不承载哲理，它只是照着美人，照着说不出口的心事。',
+    music: { root: 45, scale: [0,3,5,7,10], step: 1500, density: .34, flute: .18, drum: 0, drone: .16, bright: 620 } },
+  { id: 'han', juan: '卷二', name: '两汉', span: '前206年 — 220年', hour: '人定 · 亥时',
+    lead: '文人开始独自望月。月与乡愁、与夜不能寐在此刻绑定，成为此后两千年不断重复的母题。',
+    music: { root: 43, scale: [0,3,5,8,10], step: 1320, density: .4, flute: .24, drum: 0, drone: .14, bright: 720 } },
+  { id: 'weijin', juan: '卷三', name: '魏晋南北朝', span: '220年 — 589年', hour: '亥时末',
+    lead: '月的双重身份形成：一是玄远的清辉，二是人生短暂的对照。清商乐府里，月色开始有了「清」这一路审美。',
+    music: { root: 48, scale: [0,2,5,7,9], step: 1180, density: .46, flute: .3, drum: 0, drone: .12, bright: 880 } },
+  { id: 'tang', juan: '卷四', name: '唐', span: '618年 — 907年', hour: '夜半 · 子时',
+    lead: '咏月的黄金时代。张若虚把月写成宇宙之问，李白把月写成知己，边塞与旅夜把月写成背景里最冷的那道光。',
+    music: { root: 52, scale: [0,2,4,7,9], step: 880, density: .62, flute: .26, drum: .3, drone: .1, bright: 1400 } },
+  { id: 'wudai', juan: '卷五', name: '五代', span: '907年 — 960年', hour: '丑时初',
+    lead: '词兴起，月被从庭院栏杆之间看见。它不再辽阔，而是贴近一个亡国之君的楼与院。',
+    music: { root: 45, scale: [0,3,5,7,10], step: 1400, density: .3, flute: .38, drum: 0, drone: .18, bright: 560 } },
+  { id: 'nbx', juan: '卷六', name: '北宋', span: '960年 — 1127年', hour: '丑时 · 鸡鸣',
+    lead: '士大夫把月写成哲学，也写成祝愿。月的圆缺与人事的离合，至此正式结成套象征语言。',
+    music: { root: 50, scale: [0,2,4,7,9], step: 1080, density: .48, flute: .42, drum: .08, drone: .13, bright: 1000 } },
+  { id: 'nsx', juan: '卷七', name: '南宋', span: '1127年 — 1279年', hour: '深夜 · 漏断',
+    lead: '故国明月。冷月无声，月成了黍离之悲的见证者，咏月一路收进清瘦与幽寂。',
+    music: { root: 46, scale: [0,2,5,7,9], step: 1600, density: .26, flute: .5, drum: 0, drone: .2, bright: 480 } }
+];
+
+/* phase: 满月 / 盈凸 / 半月 / 蛾眉 / 残月 */
+var POEMS = [
+  { era: 'preqin', auth: '佚名', src: '《诗经·陈风》', ttl: '月出', full: true,
+    famous: '月出皎兮，佼人僚兮。',
+    text: '月出皎兮，佼人僚兮。舒窈纠兮，劳心悄兮。\n月出皓兮，佼人懽兮。舒忧受兮，劳心慅兮。\n月出照兮，佼人燎兮。舒夭绍兮，劳心惨兮。',
+    moon: '满月', tags: ['怀人'],
+    ann: ['僚：一说为美好之意，亦有版本作「嫽」。', '窈纠：形容体态婉曲。慅、惨皆读近「躁」「怆」，写心绪不安。'],
+    appr: '全诗三章只换数字，月光却一章比一章亮：皎、皓、照。人未见其详，只在越来越强的光里显出一个轮廓。中国诗歌里「月」与「思」的第一次配对，就发生在这里——月亮不是背景，而是让心事无所躲藏的那个光源。' },
+  { era: 'han', auth: '佚名', src: '《古诗十九首》', ttl: '明月何皎皎', full: true,
+    famous: '明月何皎皎，照我罗床帏。',
+    text: '明月何皎皎，照我罗床帏。忧愁不能寐，揽衣起徘徊。\n客行虽云乐，不如早旋归。出户独彷徨，愁思当告谁。\n引领还入房，泪下沾裳衣。',
+    moon: '满月', tags: ['思乡', '离愁'],
+    ann: ['罗床帏：丝罗制的床帐。', '引领：伸长脖子远望，写期盼之切。'],
+    appr: '月的罪状只是「太亮」。它照到床帐，把人从假寐里叫醒，于是出户、徘徊、远望、回房、落泪——一圈走完，什么也没解决。后世所有「床前看月光」式的思乡结构，在这首汉诗里已经完整成形。' },
+  { era: 'weijin', auth: '曹操', src: '曹魏 · 《乐府诗集》', ttl: '短歌行（节选）', full: false,
+    famous: '月明星稀，乌鹊南飞。',
+    text: '月明星稀，乌鹊南飞。绕树三匝，何枝可依？\n山不厌高，海不厌深。周公吐哺，天下归心。',
+    moon: '满月', tags: ['边塞', '哲理'],
+    ann: ['本诗共三十二句，此处取其末段。', '厌：满足。吐哺：吐出口中食物，相传周公礼贤下士，一顿饭数次中断。'],
+    appr: '明月之夜，天空干净到只剩几只无处落脚的鸟。这是政治家的月：它先照出一个「无枝可依」的慌乱，再给出自己要做那根树枝的许诺。清朗的月色在这里成了招揽人心的舞台灯光。' },
+  { era: 'weijin', auth: '陶渊明', src: '东晋', ttl: '杂诗·其二（节选）', full: false,
+    famous: '遥遥万里辉，荡荡空中景。',
+    text: '白日沦西河，素月出东岭。遥遥万里辉，荡荡空中景。\n风来入房户，夜中枕席冷。\n欲言无予和，挥杯劝孤影。日月掷人去，有志不获骋。',
+    moon: '半月', tags: ['哲理', '孤独'],
+    ann: ['沦：沉落。', '掷：抛撇。日月掷人，是人被时间丢下，而非人错过时间。'],
+    appr: '太阳从西边沉下去，月亮就从东边岭上抬起来——陶渊明写得极冷静，像记录一次交接。直到「素月」铺满整个天空，人才发现这份明亮里没有一个可说话的对象，于是举杯劝自己的影子。月色越坦荡，孤独越无处辩解。' },
+  { era: 'weijin', auth: '谢庄', src: '南朝宋', ttl: '月赋（名句）', full: false,
+    famous: '隔千里兮共明月。',
+    text: '美人迈兮音尘阙，隔千里兮共明月。\n临风叹兮将焉歇，川路长兮不可越。',
+    moon: '半月', tags: ['怀人'],
+    ann: ['本句出自谢庄《月赋》，是咏月赋体中最广为传写的一句。', '迈：远行。音尘阙：音信断绝。'],
+    appr: '六个字立下一条千年规则：空间上的隔绝，可以被同一个月亮赦免。「共明月」不是重逢，而是承认不能重逢之后，还能共享的唯一一样东西。张九龄的「天涯共此时」、苏轼的「千里共婵娟」，都走在这条线上。' },
+  { era: 'tang', auth: '张若虚', src: '初唐', ttl: '春江花月夜（节选）', full: false,
+    famous: '江畔何人初见月？江月何年初照人？',
+    text: '春江潮水连海平，海上明月共潮生。\n滟滟随波千万里，何处春江无月明。\n江天一色无纤尘，皎皎空中孤月轮。\n江畔何人初见月？江月何年初照人？\n人生代代无穷已，江月年年望相似。\n不知江月待何人，但见长江送流水。',
+    moon: '满月', tags: ['哲理', '怀人'],
+    ann: ['滟滟：波光闪动。', '本诗三十六句，此处取其由写景转入问天的中段。'],
+    appr: '唐人对月最大的一次发问。前十四句把月亮推到宇宙尺度上，然后突然问出两个没有答案的问题：谁第一个看见它，它第一次照的又是谁。答案不在别处，只在「代代无穷已」与「年年望相似」的差里——人换了，月不变，这才是真正的悲伤。' },
+  { era: 'tang', auth: '张九龄', src: '盛唐', ttl: '望月怀远', full: true,
+    famous: '海上生明月，天涯共此时。',
+    text: '海上生明月，天涯共此时。情人怨遥夜，竟夕起相思。\n灭烛怜光满，披衣觉露滋。不堪盈手赠，还寝梦佳期。',
+    moon: '满月', tags: ['怀人', '思乡'],
+    ann: ['竞夕：整夜。露滋：露水渐重。', '不堪盈手赠：月光捧满一掌却送不出去，化自陆机「照之有余辉，揽之不盈手」。'],
+    appr: '一个「生」字让月亮从海面被托起来，随即把天涯两端的人同时按进同一个夜里。最妙在后面的动作：吹灭蜡烛只为看得更全，起身披衣直到露湿，最后想抓一把月光寄给你——抓不到，只好回去睡觉赌一个梦。' },
+  { era: 'tang', auth: '李白', src: '盛唐', ttl: '静夜思', full: true,
+    famous: '床前明月光，疑是地上霜。',
+    text: '床前明月光，疑是地上霜。举头望明月，低头思故乡。',
+    moon: '满月', tags: ['思乡'],
+    ann: ['一说是「举头望山月」，宋本多作山月。', '二十字无一典故，是李白流传最广的一首。'],
+    appr: '全诗只有一次误判和两个动作。月光亮到被错认成霜——这个小小的迟疑，是中国人写思乡最经济的一笔：霜意味着冷，冷意味着一个人。抬头是月，低头是乡，中间隔了一个脖子的距离，两千年来没有人走得更远。' },
+  { era: 'tang', auth: '李白', src: '盛唐', ttl: '把酒问月（节选）', full: false,
+    famous: '今人不见古时月，今月曾经照古人。',
+    text: '青天有月来几时？我今停杯一问之。\n人攀明月不可得，月行却与人相随。\n今人不见古时月，今月曾经照古人。\n古人今人若流水，共看明月皆如此。\n唯愿当歌对酒时，月光长照金樽里。',
+    moon: '盈凸月', tags: ['哲理', '孤独'],
+    ann: ['本诗为七言古诗，此处取其主干。', '「把酒」即持杯而饮。'],
+    appr: '《春江花月夜》问的是起源，李白问的是关系：你追不上它，它却一直跟着你。于是他把时间折叠成一句对仗——人换了一茬又一茬，月亮只有一个。结尾不作结论，只要一句「月光长照金樽里」，把宇宙问题收进一杯酒的容量。' },
+  { era: 'tang', auth: '王维', src: '盛唐', ttl: '山居秋暝', full: true,
+    famous: '明月松间照，清泉石上流。',
+    text: '空山新雨后，天气晚来秋。明月松间照，清泉石上流。\n竹喧归浣女，莲动下渔舟。随意春芳歇，王孙自可留。',
+    moon: '满月', tags: ['山水'],
+    ann: ['暝：日暮。', '王孙：本指隐士，此处兼用《楚辞·招隐士》「王孙兮归来」而反其意。'],
+    appr: '王维的月不照亮人，只照亮松树之间的空地。上句是光，下句是声；上句静得可以，下句还在动。月亮在这首诗里没有任何情绪负担，它只是刚下雨后的一个物理事实——正因如此，它才成了最理想的隐居证据。' },
+  { era: 'tang', auth: '杜甫', src: '盛唐', ttl: '月夜忆舍弟', full: true,
+    famous: '露从今夜白，月是故乡明。',
+    text: '戍鼓断人行，边秋一雁声。露从今夜白，月是故乡明。\n有弟皆分散，无家问死生。寄书长不达，况乃未休兵。',
+    moon: '满月', tags: ['思乡', '边塞', '离愁'],
+    ann: ['舍弟：对自己弟弟的谦称。', '长：经常。未休兵：指安史之乱战事未止。'],
+    appr: '月亮当然不会因产地而更亮。杜甫偏偏写下这句明知不讲理的话，因为它讲的不是天文而是心理：战乱里的记忆会自动给故乡的月色加光。上一句用节气定住时间，下一句用偏心定住情感，十个字里全是硬撑的理性。' },
+  { era: 'tang', auth: '张继', src: '中唐', ttl: '枫桥夜泊', full: true,
+    famous: '月落乌啼霜满天，江枫渔火对愁眠。',
+    text: '月落乌啼霜满天，江枫渔火对愁眠。姑苏城外寒山寺，夜半钟声到客船。',
+    moon: '残月', tags: ['山水', '孤独', '离愁'],
+    ann: ['渔火：渔船上的灯火。', '寒山寺：在今江苏苏州，唐时本名未必如此。'],
+    appr: '诗一开头月就坠下去了——全卷唯一一次「月落」。光退场，乌鸦叫，霜气升起来，剩下的世界只有几点渔火与船上一个睡不着的人。因为月亮缺席，才有钟声跨城而来填补那片黑。这首诗证明了：写月最好的办法之一，是让它走。' },
+  { era: 'tang', auth: '李贺', src: '中唐', ttl: '马诗·其五', full: true,
+    famous: '大漠沙如雪，燕山月似钩。',
+    text: '大漠沙如雪，燕山月似钩。何当金络脑，快走踏清秋。',
+    moon: '蛾眉月', tags: ['边塞', '孤独'],
+    ann: ['金络脑：以黄金为饰的马笼头，喻受重用。', '清秋：秋高气爽，正是马肥弓劲的时节。'],
+    appr: '沙像雪、月像钩，两个比喻都是冷的、硬的、带兵器味。一弯细月挂在燕山上，被李贺写成一张拉不满的弓。这钩月照的是「何当」二字——所有马力都还在等待一个被允许出发的日子。' },
+  { era: 'tang', auth: '杜牧', src: '晚唐', ttl: '泊秦淮', full: true,
+    famous: '烟笼寒水月笼沙，夜泊秦淮近酒家。',
+    text: '烟笼寒水月笼沙，夜泊秦淮近酒家。商女不知亡国恨，隔江犹唱后庭花。',
+    moon: '半月', tags: ['家国之叹', '山水'],
+    ann: ['后庭花：《玉树后庭花》，南朝陈后主所作，被视为亡国之音。', '笼：两个「笼」字互文，烟与月同时笼罩水与沙。'],
+    appr: '七个字里两个「笼」，月色被水汽泡软，秦淮河成了一片看不清的柔光。杜牧要的就是这份看不清楚——它足够让人忘掉外面正在塌的房子。于是月不再是思念的对象，而是麻醉的共犯。' },
+  { era: 'wudai', auth: '李煜', src: '五代南唐', ttl: '相见欢', full: true,
+    famous: '无言独上西楼，月如钩。',
+    text: '无言独上西楼，月如钩。寂寞梧桐深院锁清秋。\n剪不断，理还乱，是离愁。别是一般滋味在心头。',
+    moon: '蛾眉月', tags: ['离愁', '家国之叹', '孤独'],
+    ann: ['本词又题《乌夜啼》。', '锁清秋：秋色被关在深院里，也是人被关在里面。'],
+    appr: '亡国之后的李煜抬头，看到的月亮只剩一道钩。缺月在这里不是修辞，是他自己的处境——不完整、不锋利、什么也挂不住。上片把院门锁死，下片发现真正剪不断的不是愁，是从前那种说不清的日子滋味。' },
+  { era: 'nbx', auth: '范仲淹', src: '北宋', ttl: '苏幕遮（节选）', full: false,
+    famous: '明月楼高休独倚，酒入愁肠，化作相思泪。',
+    text: '碧云天，黄叶地，秋色连波，波上寒烟翠。\n山映斜阳天接水，芳草无情，更在斜阳外。\n黯乡魂，追旅思，夜夜除非，好梦留人睡。\n明月楼高休独倚，酒入愁肠，化作相思泪。',
+    moon: '满月', tags: ['思乡', '离愁'],
+    ann: ['黯乡魂：乡思使人神情沮丧。', '休独倚：不要独自倚栏——越是禁止越说明已经倚了很久。'],
+    appr: '上片把天、地、水、山一路推远，推到斜阳之外还有芳草，视野越大，人越无处可去。所以结尾那句「明月楼高休独倚」像是自己劝自己：月很好，楼很高，但你一个人别去。结果当然是不听，于是酒变成了眼泪。' },
+  { era: 'nbx', auth: '柳永', src: '北宋', ttl: '雨霖铃（节选）', full: false,
+    famous: '今宵酒醒何处？杨柳岸，晓风残月。',
+    text: '寒蝉凄切，对长亭晚，骤雨初歇。\n都门帐饮无绪，留恋处，兰舟催发。\n执手相看泪眼，竟无语凝噎。\n念去去，千里烟波，暮霭沉沉楚天阔。\n\n今宵酒醒何处？杨柳岸，晓风残月。\n此去经年，应是良辰好景虚设。\n便纵有千种风情，更与何人说？',
+    moon: '残月', tags: ['离愁', '怀人'],
+    ann: ['凝噎：喉头哽咽说不出话。', '残月：天将亮时的月，位置偏东、光弱而薄。'],
+    appr: '这十三个字把时间偷跑了一整夜。上片还在长亭傍晚的离别现场，下片直接切到酒醒后的清晨——那弯月已经快要散在天光里。最狠的是「虚设」二字：从此以后所有好风景都只是一份无人签收的清单。' },
+  { era: 'nbx', auth: '苏轼', src: '北宋', ttl: '水调歌头', full: true,
+    famous: '但愿人长久，千里共婵娟。',
+    text: '丙辰中秋，欢饮达旦，大醉，作此篇，兼怀子由。\n\n明月几时有？把酒问青天。不知天上宫阙，今夕是何年。\n我欲乘风归去，又恐琼楼玉宇，高处不胜寒。起舞弄清影，何似在人间。\n\n转朱阁，低绮户，照无眠。不应有恨，何事长向别时圆？\n人有悲欢离合，月有阴晴圆缺，此事古难全。但愿人长久，千里共婵娟。',
+    moon: '满月', tags: ['哲理', '怀人', '思乡'],
+    ann: ['丙辰：宋神宗熙宁九年（1076）。子由：苏辙，苏轼之弟。', '婵娟：本状月色明媚，此代指月。'],
+    appr: '全卷的收束之处。苏轼先嫌天上太冷，再回头质问月亮为什么总在别人分离时最圆——这是把怨气撒向天体。下一句他自己撤了案：月本无心，缺是常态。最后不写重逢，只写「人长久」，把不可能的事换成能祝的事。' },
+  { era: 'nbx', auth: '王安石', src: '北宋', ttl: '泊船瓜洲', full: true,
+    famous: '春风又绿江南岸，明月何时照我还。',
+    text: '京口瓜洲一水间，钟山只隔数重山。春风又绿江南岸，明月何时照我还。',
+    moon: '盈凸月', tags: ['思乡'],
+    ann: ['京口：今镇江；瓜洲在其对岸。钟山：在今南京，作者故居所在。', '「绿」字相传经十余次改动而定，是著名的炼字典故。'],
+    appr: '春风能自己把江南染绿，人却不能自己回去。王安石把月的功能简化到极致：它不再照明，不再象征，只是一盏要等他到家才配亮起来的灯。一个宰相的乡愁可以只有二十八字，还有一半在讲地理距离。' },
+  { era: 'nsx', auth: '李清照', src: '南宋', ttl: '一剪梅', full: true,
+    famous: '云中谁寄锦书来？雁字回时，月满西楼。',
+    text: '红藕香残玉簟秋。轻解罗裳，独上兰舟。\n云中谁寄锦书来？雁字回时，月满西楼。\n\n花自飘零水自流。一种相思，两处闲愁。\n此情无计可消除，才下眉头，却上心头。',
+    moon: '满月', tags: ['怀人', '离愁'],
+    ann: ['玉簟：光滑似玉的竹席。', '雁字：雁群飞行排成字形，古人附会鸿雁传书。'],
+    appr: '「月满」与「人缺」被放在同一行里，一个字不多。雁来了，没有信；月满了，照的是空楼。下片更妙，相思被算成两处的账，最后落到眉头与心头之间那个无人能拦的转移——李清照写的不是想念，是想念的位移。' },
+  { era: 'nsx', auth: '辛弃疾', src: '南宋', ttl: '西江月·夜行黄沙道中', full: true,
+    famous: '明月别枝惊鹊，清风半夜鸣蝉。',
+    text: '明月别枝惊鹊，清风半夜鸣蝉。稻花香里说丰年，听取蛙声一片。\n七八个星天外，两三点雨山前。旧时茅店社林边，路转溪桥忽见。',
+    moon: '半月', tags: ['山水'],
+    ann: ['黄沙道：在江西上饶带湖附近，是词人闲居时夜行经过的路。', '别枝：一说斜出的树枝，一说鹊离开原枝。', '社林：社庙（土地祠）旁的树林。', '忽见：忽然出现，「见」同「现」，读 xiàn。'],
+    appr: '月亮在这首词里是「会做事」的：它移动，光从一根树枝挪到另一根，把鹊惊醒。天上只剩七八颗星时，说明月已高、夜已深、雨要来。整首词的月色不忧伤也不玄远，只负责照亮一个丰收在望的夏夜——南宋词里少见的松弛。' },
+  { era: 'nsx', auth: '姜夔', src: '南宋', ttl: '扬州慢（节选）', full: false,
+    famous: '二十四桥仍在，波心荡、冷月无声。',
+    text: '淮左名都，竹西佳处，解鞍少驻初程。\n过春风十里，尽荠麦青青。\n自胡马窥江去后，废池乔木，犹厌言兵。\n渐黄昏，清角吹寒，都在空城。\n\n杜郎俊赏，算而今、重到须惊。\n纵豆蔻词工，青楼梦好，难赋深情。\n二十四桥仍在，波心荡、冷月无声。\n念桥边红药，年年知为谁生。',
+    moon: '蛾眉月', tags: ['家国之叹', '孤独'],
+    ann: ['胡马窥江：指金兵南下。', '杜郎：杜牧，曾写下扬州的繁华。红药：芍药。'],
+    appr: '桥还在，月的形状还在，只是声音被抽空了。姜夔把「冷月无声」写得极克制：不哭不喊，只让月亮在水里晃一下。战乱之后的月不再是共情的对象，它是一件幸存下来的旧物，照着一座已经不需要被照亮的空城。' }
+];
+
+var MOON_SHAPE = {
+  '满月':   { lit: 1,    side: 1 },
+  '盈凸月': { lit: .78,  side: 1 },
+  '半月':   { lit: .5,   side: 1 },
+  '蛾眉月': { lit: .2,   side: 1 },
+  '残月':   { lit: .26,  side: -1 }
+};
+
+var TAGS = ['全部', '思乡', '怀人', '离愁', '哲理', '山水', '边塞', '孤独', '家国之叹'];
+var SKY_STOPS = [
+  { p: 0,    top: [52,32,74],  mid: [184,90,99],  bot: [242,166,90] },
+  { p: .17,  top: [36,26,68],  mid: [126,63,99],  bot: [217,122,94] },
+  { p: .34,  top: [23,21,55],  mid: [74,44,88],   bot: [142,74,99] },
+  { p: .5,   top: [13,16,48],  mid: [38,33,72],   bot: [74,53,104] },
+  { p: .68,  top: [7,10,34],   mid: [22,24,58],   bot: [42,37,80] },
+  { p: .85,  top: [4,6,26],    mid: [14,17,48],   bot: [24,26,62] },
+  { p: 1,    top: [2,4,15],    mid: [8,11,34],    bot: [16,18,46] }
+];
+var HOURS = [
+  { p: 0,   name: '黄昏 · 戌时',  t: '19:12' },
+  { p: .16, name: '入夜 · 亥时',  t: '21:06' },
+  { p: .33, name: '人定 · 亥时末', t: '22:40' },
+  { p: .5,  name: '夜半 · 子时',  t: '00:00' },
+  { p: .66, name: '鸡鸣 · 丑时',  t: '01:24' },
+  { p: .83, name: '平旦 · 寅时',  t: '02:40' },
+  { p: 1,   name: '漏断 · 深夜',  t: '03:36' }
+];
+
+/* SECTION: guard */
+window.__moonFail = false;
+(function(){
+  function bail(msg){
+    window.__moonFail = true;
+    try{
+      var cs = document.querySelectorAll('.card');
+      for(var i=0;i<cs.length;i++){ cs[i].classList.add('in'); cs[i].style.opacity = 1; }
+      document.documentElement.classList.remove('js-anim');
+    }catch(e){}
+    if(window.console) console.warn('[moon]', msg);
+  }
+  window.addEventListener('error', function(ev){ bail(ev && ev.message); });
+  window.__bail = bail;
+})();
+
+/* SECTION: main */
+(function(){
+
+/* SECTION: music data — 每朝一套主题动机 + 和声进行 + 节奏型 */
+var SILENT16 = [-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1];
+function M(root, scale, spb, motif, prog, arp, a, b){
+  /* a 为节奏型数组时 b 为配器；否则 a 即配器，该朝代不用打击 */
+  var drum = Array.isArray(a) ? a : SILENT16;
+  var t = Array.isArray(a) ? b : a;
+  return { root:root, scale:scale, spb:spb, motif:motif, prog:prog, arp:arp,
+           drum:drum, bright:t.bright, flute:t.flute, pad:t.pad, pluck:t.pluck,
+           drone:t.drone, rev:t.rev };
+}
+/* 动机以音级索引表示：0..7 落在五声音阶上，-1 为休止 */
+ERAS[0].music = M(45,[0,3,5,7,10],0.62,
+  [4,-1,5,4,2,-1,1,-1, 0,-1,1,2,4,-1,-1,-1],
+  [[0,2,4],[4,6,1],[0,2,5],[3,5,0]], [0,2,4,2], [-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],
+  {bright:660,flute:.16,pad:.13,pluck:.14,drone:.16,rev:.5});
+ERAS[1].music = M(43,[0,3,5,8,10],0.56,
+  [2,-1,4,-1,5,4,2,-1, 0,-1,2,3,2,-1,-1,-1],
+  [[0,2,4],[5,0,2],[3,5,0],[0,2,4]], [0,4,2,4], [-1,-1,-1,-1, 6,-1,-1,-1, -1,-1,-1,-1, 6,-1,-1,7],
+  {bright:760,flute:.22,pad:.14,pluck:.15,drone:.14,rev:.5});
+ERAS[2].music = M(48,[0,2,5,7,9],0.5,
+  [7,-1,5,4,2,-1,4,-1, 5,-1,4,2,0,-1,-1,-1],
+  [[0,2,4],[4,6,8],[2,4,6],[0,3,5]], [0,2,4,6], [-1,-1,6,-1, -1,-1,6,-1, -1,-1,6,-1, -1,7,-1,6],
+  {bright:900,flute:.3,pad:.12,pluck:.17,drone:.11,rev:.44});
+ERAS[3].music = M(52,[0,2,4,7,9],0.42,
+  [4,5,7,-1,5,4,2,-1, 0,2,4,5,4,-1,2,-1],
+  [[0,2,4],[3,5,0],[4,6,1],[0,2,4]], [0,2,4,7], [0,-1,6,-1, 5,-1,6,-1, 0,-1,6,-1, 5,6,7,6],
+  {bright:1450,flute:.26,pad:.15,pluck:.2,drone:.09,rev:.4});
+ERAS[4].music = M(45,[0,3,5,7,10],0.68,
+  [4,-1,2,1,0,-1,-1,-1, 1,-1,2,4,2,-1,-1,-1],
+  [[0,2,4],[4,6,1],[5,0,2],[0,2,4]], [0,2,4,-1], [-1,-1,-1,-1,-1,-1,-1,-1, -1,-1,-1,-1,-1,-1,7,-1],
+  {bright:600,flute:.36,pad:.16,pluck:.12,drone:.19,rev:.56});
+ERAS[5].music = M(50,[0,2,4,7,9],0.5,
+  [7,5,4,-1,2,4,5,-1, 4,2,0,-1,2,-1,-1,-1],
+  [[0,2,4],[4,6,1],[2,4,6],[0,2,5]], [0,4,2,6], [-1,-1,6,-1, -1,5,-1,-1, -1,-1,6,-1, -1,-1,7,-1],
+  {bright:1040,flute:.42,pad:.13,pluck:.18,drone:.12,rev:.46});
+ERAS[6].music = M(46,[0,2,5,7,9],0.78,
+  [4,-1,2,0,-1,-1,2,-1, 5,-1,4,2,-1,-1,-1,-1],
+  [[0,2,4],[3,5,0],[0,2,5],[4,6,1]], [0,-1,2,-1], [-1,-1,-1,-1,-1,-1,-1,-1, -1,-1,-1,-1,-1,-1,-1,6],
+  {bright:520,flute:.5,pad:.17,pluck:.1,drone:.21,rev:.62});
+
+/* SECTION: audio engine */
+var Audio_ = (function(){
+  var ac=null, master=null, wet=null, conv=null, timer=null;
+  var playing=false, muted=true, vol=.58;
+  var step=0, nextTime=0, cur=ERAS[0].music, variation=0, barCount=0;
+  var droneNodes=[];
+
+  function midi(n){ return 440*Math.pow(2,(n-69)/12); }
+  function degToMidi(d){
+    if(d<0) return -1;
+    var s=cur.scale, L=s.length, oct=Math.floor(d/L), i=d%L;
+    return cur.root + oct*12 + s[i];
+  }
+  function makeIR(sec, decay){
+    var len=Math.floor(ac.sampleRate*sec), b=ac.createBuffer(2,len,ac.sampleRate);
+    for(var c=0;c<2;c++){
+      var ch=b.getChannelData(c);
+      for(var i=0;i<len;i++){
+        var t=i/len;
+        ch[i]=(Math.random()*2-1)*Math.pow(1-t,decay)*(1-t*0.2);
+      }
+    }
+    return b;
+  }
+  function noiseBuf(ms){
+    var len=Math.floor(ac.sampleRate*ms/1000), b=ac.createBuffer(1,len,ac.sampleRate);
+    var ch=b.getChannelData(0);
+    for(var i=0;i<len;i++) ch[i]=Math.random()*2-1;
+    return b;
+  }
+  var nb=null;
+
+  function init(){
+    if(ac) return true;
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if(!AC) return false;
+    try{ ac = new AC(); }catch(e){ return false; }
+    master = ac.createGain(); master.gain.value = 0;
+    var comp = ac.createDynamicsCompressor();
+    comp.threshold.value=-16; comp.ratio.value=3;
+    master.connect(comp); comp.connect(ac.destination);
+
+    conv = ac.createConvolver(); conv.buffer = makeIR(3.4, 2.4);
+    wet = ac.createGain(); wet.gain.value = .34;
+    conv.connect(wet); wet.connect(master);
+
+    var pre = ac.createBiquadFilter(); pre.type='lowpass'; pre.frequency.value=4200; pre.connect(conv);
+    window.__moonSend = pre;
+    nb = noiseBuf(400);
+    return true;
+  }
+  function voice(freq, at, dur, type, lvl, cutoff, vib){
+    var o=ac.createOscillator(), g=ac.createGain(), f=ac.createBiquadFilter();
+    o.type=type||'triangle'; o.frequency.setValueAtTime(freq, at);
+    f.type='lowpass'; f.frequency.setValueAtTime(cutoff||1800, at);
+    f.Q.value=.8;
+    var a=Math.min(.06,dur*.2), r=Math.max(.12,dur*.7);
+    g.gain.setValueAtTime(0, at);
+    g.gain.linearRampToValueAtTime(lvl, at+a);
+    g.gain.exponentialRampToValueAtTime(Math.max(.0008,lvl*.28), at+dur);
+    g.gain.exponentialRampToValueAtTime(.0006, at+dur+r);
+    o.connect(f); f.connect(g); g.connect(master); g.connect(window.__moonSend);
+    if(vib){
+      var lfo=ac.createOscillator(), lg=ac.createGain();
+      lfo.frequency.value=5.1; lg.gain.value=vib;
+      lfo.connect(lg); lg.connect(o.frequency);
+      lfo.start(at); lfo.stop(at+dur+r);
+    }
+    o.start(at); o.stop(at+dur+r+.05);
+  }
+  function pluck(freq, at, lvl){
+    var o=ac.createOscillator(), o2=ac.createOscillator(), g=ac.createGain(), f=ac.createBiquadFilter();
+    o.type='triangle'; o2.type='sine';
+    o.frequency.value=freq; o2.frequency.value=freq*2.006;
+    f.type='lowpass'; f.frequency.setValueAtTime(Math.min(6000, freq*9+900), at);
+    f.frequency.exponentialRampToValueAtTime(Math.max(220,freq*1.6), at+1.5);
+    g.gain.setValueAtTime(0,at);
+    g.gain.linearRampToValueAtTime(lvl, at+.008);
+    g.gain.exponentialRampToValueAtTime(.0006, at+1.9);
+    o.connect(f); o2.connect(f); f.connect(g); g.connect(master); g.connect(window.__moonSend);
+    o.start(at); o2.start(at); o.stop(at+2); o2.stop(at+2);
+  }
+  function pad(freqs, at, dur, lvl, cutoff){
+    for(var i=0;i<freqs.length;i++){
+      var o=ac.createOscillator(), g=ac.createGain(), f=ac.createBiquadFilter();
+      o.type = i%2 ? 'sawtooth' : 'triangle';
+      o.frequency.value = freqs[i]*(1 + (i-1)*0.0016);
+      f.type='lowpass'; f.frequency.value = cutoff;
+      g.gain.setValueAtTime(0,at);
+      g.gain.linearRampToValueAtTime(lvl, at+dur*.34);
+      g.gain.linearRampToValueAtTime(lvl*.7, at+dur*.8);
+      g.gain.linearRampToValueAtTime(.0004, at+dur*1.06);
+      o.connect(f); f.connect(g); g.connect(master); g.connect(window.__moonSend);
+      o.start(at); o.stop(at+dur*1.1);
+    }
+  }
+  function hit(at, lvl, kind){
+    var s=ac.createBufferSource(); s.buffer=nb;
+    var f=ac.createBiquadFilter(), g=ac.createGain();
+    if(kind==='drum'){
+      f.type='lowpass'; f.frequency.value=340;
+      g.gain.setValueAtTime(lvl,at);
+      g.gain.exponentialRampToValueAtTime(.0006,at+.42);
+      var o=ac.createOscillator(), og=ac.createGain();
+      o.type='sine'; o.frequency.setValueAtTime(126,at);
+      o.frequency.exponentialRampToValueAtTime(46,at+.3);
+      og.gain.setValueAtTime(lvl*.9,at); og.gain.exponentialRampToValueAtTime(.0006,at+.36);
+      o.connect(og); og.connect(master); o.start(at); o.stop(at+.4);
+    }else{
+      f.type='bandpass'; f.frequency.value=2100; f.Q.value=2.2;
+      g.gain.setValueAtTime(lvl*.7,at);
+      g.gain.exponentialRampToValueAtTime(.0006,at+.11);
+    }
+    s.connect(f); f.connect(g); g.connect(master); g.connect(window.__moonSend);
+    s.start(at); s.stop(at+.5);
+  }
+  function stopDrone(){
+    for(var i=0;i<droneNodes.length;i++){
+      try{
+        var nd=droneNodes[i];
+        if(nd.g) nd.g.gain.cancelScheduledValues(ac.currentTime),
+                   nd.g.gain.setValueAtTime(Math.max(.0001,nd.g.gain.value), ac.currentTime),
+                   nd.g.gain.linearRampToValueAtTime(.0002, ac.currentTime+1.2);
+        if(nd.o) nd.o.stop(ac.currentTime+1.4);
+      }catch(e){}
+    }
+    droneNodes=[];
+  }
+  function startDrone(){
+    stopDrone();
+    var lv = cur.drone; if(lv<=0) return;
+    var ns=[0,7];
+    for(var i=0;i<ns.length;i++){
+      var o=ac.createOscillator(), g=ac.createGain(), f=ac.createBiquadFilter();
+      o.type = i? 'triangle':'sine';
+      o.frequency.value = midi(cur.root+ns[i]-12);
+      f.type='lowpass'; f.frequency.value=520;
+      g.gain.setValueAtTime(0, ac.currentTime);
+      g.gain.linearRampToValueAtTime(lv*.55, ac.currentTime+3.2);
+      o.connect(f); f.connect(g); g.connect(master); g.connect(window.__moonSend);
+      o.start();
+      droneNodes.push({o:o, g:g});
+    }
+  }
+  function scheduleStep(at){
+    var m=cur, s16=step%16, bar=Math.floor(step/16);
+    /* 和声层：每小节换和弦 */
+    if(s16===0){
+      var ch = m.prog[bar % m.prog.length];
+      var fr=[];
+      for(var i=0;i<ch.length;i++){ var mm=degToMidi(ch[i]+(i>1?7:0)); if(mm>0) fr.push(midi(mm)); }
+      pad(fr, at, m.spb*4, m.pad*.42, m.bright*.9);
+      barCount++;
+      if(barCount%4===0){ variation=(variation+1)%4; startDrone(); }
+    }
+    /* 低音 */
+    if(s16===0 || s16===8){
+      var bm=degToMidi(m.prog[bar%m.prog.length][0]-7);
+      if(bm>0) voice(midi(bm), at, m.spb*2.2, 'sine', m.pad*.9, 300, 0);
+    }
+    /* 主题动机： flute，每 2 小节一次，按变奏移位 */
+    if(bar%2===0){
+      var idx = s16;
+      var d = m.motif[idx];
+      if(d>=0){
+        var shift=[0,0,2,4][variation];
+        var mm=degToMidi(d+shift);
+        if(mm>0) voice(midi(mm), at, m.spb*(idx===15?2.6:1.5), 'triangle', m.flute, m.bright*1.5, 6.2);
+      }
+    }
+    /* 琶音拨弦 */
+    var ai = step % m.arp.length;
+    if(m.arp[ai]>=0 && (s16%2===0)){
+      var pm=degToMidi(m.arp[ai]+7);
+      if(pm>0) pluck(midi(pm), at, m.pluck*.5);
+    }
+    /* 打击 */
+    var dk=m.drum[s16];
+    if(dk===0) hit(at,.34,'drum');
+    else if(dk===6) hit(at,.16,'drum');
+    else if(dk===5) hit(at,.1,'drum');
+    else if(dk===7) hit(at,.16,'tick');
+    else if(dk===1) hit(at,.1,'tick');
+  }
+  function tick(){
+    if(!ac) return;
+    while(nextTime < ac.currentTime + .28){
+      scheduleStep(nextTime);
+      nextTime += cur.spb/4;
+      step++;
+    }
+  }
+  return {
+    ok:function(){ return !!ac; },
+    isPlaying:function(){ return playing; },
+    toggle:function(){ return playing ? this.stop() : this.start(); },
+    start:function(){
+      if(!init()) return false;
+      if(ac.state==='suspended'){ try{ ac.resume(); }catch(e){} }
+      muted=false; playing=true;
+      cur = window.__curMusic || ERAS[0].music;
+      step=0; barCount=0; variation=0;
+      nextTime = ac.currentTime + .12;
+      master.gain.cancelScheduledValues(ac.currentTime);
+      master.gain.setValueAtTime(Math.max(.0001,master.gain.value), ac.currentTime);
+      master.gain.linearRampToValueAtTime(vol, ac.currentTime+2.4);
+      startDrone();
+      if(!timer) timer=setInterval(tick,25);
+      return true;
+    },
+    stop:function(){
+      playing=false; muted=true;
+      if(ac){
+        master.gain.cancelScheduledValues(ac.currentTime);
+        master.gain.setValueAtTime(Math.max(.0001,master.gain.value), ac.currentTime);
+        master.gain.linearRampToValueAtTime(.0001, ac.currentTime+.7);
+      }
+      clearInterval(timer); timer=null; stopDrone();
+      return false;
+    },
+    setVol:function(v){
+      vol=v;
+      if(ac && playing){
+        master.gain.cancelScheduledValues(ac.currentTime);
+        master.gain.setTargetAtTime(v, ac.currentTime, .12);
+      }
+    },
+    setEra:function(m){
+      cur = m; window.__curMusic = m;
+      if(playing){ step = Math.ceil(step/16)*16; startDrone(); }
+    }
+  };
+})();
+
+/* SECTION: dom build */
+var erasBox = document.getElementById('eras');
+var railBox = document.getElementById('rail');
+var filterBox = document.getElementById('filter');
+var cardMap = {};
+var eraMap = {};
+var activeEra = null;
+var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function el(tag, cls, text){
+  var n=document.createElement(tag);
+  if(cls) n.className=cls;
+  if(text!==undefined && text!==null) n.textContent=text;
+  return n;
+}
+function lerp(a,b,t){ return a+(b-a)*t; }
+function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
+
+ERAS.forEach(function(era){
+  var sec=el('section','era'); sec.dataset.era=era.id;
+  var head=el('div','era-head pad');
+  var jb=el('div','juanbox'); jb.appendChild(el('span',null,era.name)); jb.appendChild(el('small',null,era.juan));
+  var hs=el('div','hside');
+  hs.appendChild(el('div','yname',era.name));
+  hs.appendChild(el('div','span',era.span));
+  hs.appendChild(el('div','hour',era.hour));
+  hs.appendChild(el('p','lead2',era.lead));
+  var seal=el('div','seal'); seal.appendChild(el('em',null,era.juan+'印'));
+  head.appendChild(jb); head.appendChild(hs); head.appendChild(seal);
+  var grid=el('div','cards');
+  sec.appendChild(head); sec.appendChild(grid);
+  erasBox.appendChild(sec);
+  eraMap[era.id]={sec:sec,head:head,grid:grid};
+});
+
+var order=[];
+POEMS.forEach(function(pm, i){
+  var g=eraMap[pm.era].grid;
+  var card=el('article','card');
+  card.dataset.i=i; card.dataset.tags=pm.tags.join(',');
+  card.dataset.moon=pm.moon;
+  var top=el('div','top');
+  var lt=el('div');
+  lt.appendChild(el('div','ttl',pm.ttl));
+  var who=el('div','who'); who.appendChild(el('b',null,pm.auth)); who.appendChild(document.createTextNode(' · '+pm.src));
+  lt.appendChild(who);
+  top.appendChild(lt);
+  var mini=el('div','mini'); mini.appendChild(el('i'));
+  top.appendChild(mini);
+  card.appendChild(top);
+  card.appendChild(el('p','verse', pm.text.split('\n')[0]));
+  card.appendChild(el('p','famous', pm.famous));
+  var chips=el('div','chips');
+  chips.appendChild(el('span',null,pm.moon));
+  pm.tags.forEach(function(t){ chips.appendChild(el('span',null,t)); });
+  card.appendChild(chips);
+  var op=el('button','open', pm.full?'阅读全文与导赏':'阅读节选与导赏');
+  card.appendChild(op);
+  g.appendChild(card);
+  cardMap[i]=card; order.push(i);
+  var sh=MOON_SHAPE[pm.moon]||{lit:1,side:1};
+  mini.style.setProperty('--shift', Math.round((1-sh.lit)*sh.side*-26)+'%');
+  op.addEventListener('click', function(ev){ ev.stopPropagation(); openSheet(i); });
+  card.addEventListener('click', function(){ openSheet(i); });
+});
+
+/* SECTION: rail + filter */
+ERAS.forEach(function(era, i){
+  var b=el('button',null,era.juan+' '+era.name);
+  b.dataset.era=era.id;
+  b.addEventListener('click', function(){
+    var t=eraMap[era.id].sec.getBoundingClientRect().top + window.pageYOffset - 40;
+    window.scrollTo({top:t, behavior:reduced?'auto':'smooth'});
+  });
+  railBox.appendChild(b);
+});
+filterBox.appendChild(el('span','lab','以心境读月'));
+TAGS.forEach(function(t,i){
+  var b=el('button', i===0?'act':null, t);
+  b.dataset.tag=t;
+  b.addEventListener('click', function(){ applyTag(t); });
+  filterBox.appendChild(b);
+});
+var activeTag='全部';
+function applyTag(t){
+  activeTag=t;
+  var bs=filterBox.querySelectorAll('button');
+  for(var i=0;i<bs.length;i++) bs[i].classList.toggle('act', bs[i].dataset.tag===t);
+  POEMS.forEach(function(pm,i){
+    var hit = (t==='全部') || pm.tags.indexOf(t)>=0;
+    cardMap[i].classList.toggle('dim', !hit);
+    cardMap[i].style.display = hit ? '' : '';
+  });
+}
+
+/* SECTION: webgl */
+var cvs=document.getElementById('gl'), gl=null, P=null, ok=true;
+try{
+  gl = cvs.getContext('webgl', {antialias:false, alpha:false, powerPreference:'high-performance'});
+  if(!gl) throw new Error('no webgl');
+  function sh(type, src){
+    var s=gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s);
+    if(!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    return s;
+  }
+  var prog=gl.createProgram();
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, document.getElementById('vs-moon').textContent));
+  gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, document.getElementById('fs-moon').textContent));
+  gl.linkProgram(prog);
+  if(!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+  gl.useProgram(prog);
+  var buf=gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,3,-1,-1,3]), gl.STATIC_DRAW);
+  var loc=gl.getAttribLocation(prog,'a_pos');
+  gl.enableVertexAttribArray(loc);
+  gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+  P={};
+  ['u_res','u_time','u_prog','u_sky_top','u_sky_mid','u_sky_bot','u_moon_col','u_light',
+   'u_lit','u_scale','u_moon','u_par','u_star'].forEach(function(k){ P[k]=gl.getUniformLocation(prog,k); });
+}catch(err){
+  ok=false;
+  document.documentElement.classList.add('no-gl');
+  if(window.__bail) window.__bail('gl: '+err.message);
+}
+function U(){ return gl && ok; }
+
+/* SECTION: sky / moon state */
+function skyAt(p){
+  var a=SKY_STOPS[0], b=SKY_STOPS[SKY_STOPS.length-1];
+  for(var i=0;i<SKY_STOPS.length-1;i++){
+    if(p>=SKY_STOPS[i].p && p<=SKY_STOPS[i+1].p){ a=SKY_STOPS[i]; b=SKY_STOPS[i+1]; break; }
+  }
+  var t=(b.p===a.p)?0:(p-a.p)/(b.p-a.p);
+  function mix3(x,y){ return [lerp(x[0],y[0],t)/255, lerp(x[1],y[1],t)/255, lerp(x[2],y[2],t)/255]; }
+  return { top:mix3(a.top,b.top), mid:mix3(a.mid,b.mid), bot:mix3(a.bot,b.bot), t:t };
+}
+function hourAt(p){
+  var a=HOURS[0], b=HOURS[HOURS.length-1];
+  for(var i=0;i<HOURS.length-1;i++){
+    if(p>=HOURS[i].p && p<=HOURS[i+1].p){ a=HOURS[i]; b=HOURS[i+1]; break; }
+  }
+  function toSec(s){ var q=s.split(':'); return (+q[0])*3600+(+q[1])*60; }
+  var t=(b.p===a.p)?0:(p-a.p)/(b.p-a.p);
+  var sec=Math.round(lerp(toSec(a.t), toSec(b.t), t));
+  var hh=Math.floor(sec/3600)%24, mm=Math.floor(sec%3600/60);
+  return { name:(t<.5?a.name:b.name), text:(hh<10?'0':'')+hh+':'+((mm<10?'0':'')+mm) };
+}
+var moonLit=1, moonSide=1, moonLitT=1, moonSideT=1;
+var parX=0, parY=0, parXT=0, parYT=0;
+var scrollP=0, scrollPT=0;
+
+function layoutMoon(){
+  var aspect = cvs.clientWidth / Math.max(1, cvs.clientHeight);
+  var x = lerp(-aspect*0.52, aspect*0.44, Math.pow(scrollP,.86));
+  var arc = Math.sin(Math.PI*clamp(scrollP*1.06,0,1));
+  var y = lerp(-0.30, 0.44, arc);
+  return { x:x, y:y, r:lerp(.185,.255,arc) };
+}
+var moonCol=[[1,.96,.88],[.99,.93,.80],[.96,.88,.78]];
+function currentMoonColor(){
+  var c = scrollP<.34 ? moonCol[2] : (scrollP<.66 ? moonCol[1] : moonCol[0]);
+  return c;
+}
+
+/* SECTION: ridge + dust */
+var ridge={ r3:document.getElementById('r3'), r2:document.getElementById('r2'), r1:document.getElementById('r1') };
+function paintRidge(p){
+  var k=1-p;
+  function col(mult, alpha){ return 'rgba('+Math.round(12*mult+6)+','+Math.round(16*mult+9)+','+Math.round(38*mult+18)+','+alpha+')'; }
+  ridge.r3.style.fill = col(.55,.86);
+  ridge.r2.style.fill = col(.32,.93);
+  ridge.r1.style.fill = col(.16,.98);
+  ridge.r3.style.opacity = .55+.2*k;
+  ridge.r2.style.opacity = .7;
+}
+var dustBox=document.getElementById('dust');
+for(var d=0; d<34; d++){
+  var it=el('i');
+  it.style.left = Math.round((Math.random()*100)*100)/100+'%';
+  it.style.top  = Math.round((58+Math.random()*46)*100)/100+'%';
+  it.style.animationDuration = (7+Math.random()*11)+'s';
+  it.style.animationDelay = (-Math.random()*14)+'s';
+  it.style.transform = 'scale('+Math.round((.6+Math.random()*1.5)*100)/100+')';
+  dustBox.appendChild(it);
+}
+
+/* SECTION: reveal + active card */
+document.documentElement.classList.add('js-anim');
+var seen={};
+var revealIO = new IntersectionObserver(function(es){
+  es.forEach(function(e){
+    if(e.isIntersecting){
+      var c=e.target;
+      if(!seen[c.dataset.i]){
+        seen[c.dataset.i]=1;
+        var idx=+c.dataset.i, pos=idx;
+        c.style.transitionDelay = ((pos%4)*90)+'ms';
+        c.classList.add('in');
+      }
+      revealIO.unobserve(c);
+    }
+  });
+},{rootMargin:'0px 0px -12% 0px', threshold:.16});
+for(var ci in cardMap){ if(cardMap.hasOwnProperty(ci)) revealIO.observe(cardMap[ci]); }
+
+var eraIO = new IntersectionObserver(function(es){
+  es.forEach(function(e){
+    if(e.isIntersecting && e.intersectionRatio>.35){
+      var id=e.target.dataset.era;
+      if(id!==activeEra){
+        activeEra=id;
+        var er=null;
+        for(var i=0;i<ERAS.length;i++) if(ERAS[i].id===id) er=ERAS[i];
+        if(er){
+          Audio_.setEra(er.music);
+          var rb=railBox.querySelectorAll('button');
+          for(var j=0;j<rb.length;j++) rb[j].classList.toggle('act', rb[j].dataset.era===id);
+          document.getElementById('hsub').textContent = er.juan+' · '+er.name;
+        }
+      }
+    }
+  });
+},{threshold:[0,.35,.7]});
+for(var k=0;k<ERAS.length;k++) eraIO.observe(eraMap[ERAS[k].id].sec);
+
+var activeCard=-1;
+function setActive(i){
+  if(i===activeCard) return;
+  var prev=cardMap[activeCard];
+  if(prev) prev.classList.remove('live');
+  activeCard=i;
+  var c=cardMap[i];
+  if(c){
+    c.classList.add('live');
+    var pm=POEMS[i], sh=MOON_SHAPE[pm.moon]||{lit:1,side:1};
+    moonLitT=sh.lit; moonSideT=sh.side;
+    document.getElementById('hphase').textContent=pm.moon;
+  }
+}
+function pickActive(){
+  var mid=window.innerHeight*0.46, best=-1, bd=1e9;
+  for(var i=0;i<POEMS.length;i++){
+    var c=cardMap[i];
+    if(!c || c.classList.contains('dim')) continue;
+    var r=c.getBoundingClientRect();
+    if(r.bottom<0 || r.top>window.innerHeight) continue;
+    var d=Math.abs(r.top+r.height/2-mid);
+    if(d<bd){ bd=d; best=i; }
+  }
+  if(best>=0) setActive(best);
+}
+
+/* SECTION: render loop */
+var t0=performance.now();
+function frame(now){
+  scrollP = lerp(scrollP, scrollPT, reduced?1:.09);
+  parX = lerp(parX, parXT, .07);
+  parY = lerp(parY, parYT, .07);
+  moonLit = lerp(moonLit, moonLitT, .06);
+  var time=(now-t0)/1000;
+
+  var sky=skyAt(scrollP), hr=hourAt(scrollP), mp=layoutMoon(), mc=currentMoonColor();
+  document.getElementById('hx').textContent=hr.name.split(' · ')[0];
+  document.getElementById('hm').textContent=hr.text;
+
+  if(U()){
+    var w=cvs.clientWidth, h=cvs.clientHeight, dpr=Math.min(2, window.devicePixelRatio||1);
+    var bw=Math.round(w*dpr), bh=Math.round(h*dpr);
+    if(cvs.width!==bw || cvs.height!==bh){ cvs.width=bw; cvs.height=bh; gl.viewport(0,0,bw,bh); }
+    gl.uniform2f(P.u_res, bw, bh);
+    gl.uniform1f(P.u_time, time);
+    gl.uniform1f(P.u_prog, scrollP);
+    gl.uniform3fv(P.u_sky_top, sky.top);
+    gl.uniform3fv(P.u_sky_mid, sky.mid);
+    gl.uniform3fv(P.u_sky_bot, sky.bot);
+    gl.uniform3fv(P.u_moon_col, mc);
+    gl.uniform1f(P.u_lit, moonLit);
+    gl.uniform1f(P.u_scale, mp.r);
+    gl.uniform2f(P.u_moon, mp.x, mp.y);
+    gl.uniform2f(P.u_par, parX, parY);
+    gl.uniform1f(P.u_star, clamp(.25+scrollP*1.15, .25, 1.35));
+    var la=(1-moonLit)*2.15;
+    gl.uniform3f(P.u_light, moonSide*Math.sin(la), .2, -Math.cos(la));
+    gl.drawArrays(gl.TRIANGLES,0,3);
+  }
+  paintRidge(scrollP);
+  var bb=document.getElementById('bar');
+  bb.firstElementChild.style.width = (scrollP*100)+'%';
+  bb.lastElementChild.style.left = (scrollP*100)+'%';
+  bb.lastElementChild.textContent = hr.text;
+
+  /* 卡片 3D 展卷 */
+  if(!reduced){
+    var vh=window.innerHeight, mid=vh*0.52;
+    for(var i=0;i<POEMS.length;i++){
+      var c=cardMap[i];
+      if(!c.classList.contains('in')) continue;
+      var r=c.getBoundingClientRect();
+      if(r.bottom<-60 || r.top>vh+60) continue;
+      var d=(r.top+r.height/2-mid)/vh;
+      c.style.setProperty('--ty', Math.round(d*-14));
+      c.style.setProperty('--tz', Math.round(-Math.abs(d)*150));
+      c.style.setProperty('--rx', Math.round(clamp(d*15,-15,15)));
+      c.style.setProperty('--op', Math.round(clamp(1-Math.abs(d)*1.15,.12,1)*100)/100);
+    }
+    var hb=document.querySelector('.era-head');
+    /* heads parallax */
+    var heads=document.querySelectorAll('.era-head');
+    for(var hh2=0;hh2<heads.length;hh2++){
+      var rr=heads[hh2].getBoundingClientRect();
+      if(rr.bottom<0||rr.top>vh) continue;
+      var dd=(rr.top+rr.height/2-mid)/vh;
+      heads[hh2].style.setProperty('--hy', Math.round(dd*-40));
+      heads[hh2].style.setProperty('--hz', Math.round(-Math.abs(dd)*180));
+    }
+  }
+  pickActive();
+  requestAnimationFrame(frame);
+}
+
+/* SECTION: events */
+function onScroll(){
+  var max=document.documentElement.scrollHeight - window.innerHeight;
+  scrollPT = max>0 ? clamp(window.pageYOffset/max,0,1) : 0;
+}
+window.addEventListener('scroll', onScroll, {passive:true});
+window.addEventListener('resize', onScroll);
+window.addEventListener('pointermove', function(e){
+  parXT = (e.clientX/window.innerWidth-.5)*2;
+  parYT = (e.clientY/window.innerHeight-.5)*-2;
+}, {passive:true});
+
+/* SECTION: controls */
+var musicBtn=document.getElementById('music');
+function syncMusicBtn(){
+  musicBtn.textContent = Audio_.isPlaying() ? '音乐 开' : '音乐 关';
+  musicBtn.setAttribute('aria-pressed', Audio_.isPlaying()?'true':'false');
+}
+musicBtn.addEventListener('click', function(){
+  var on=Audio_.toggle(); syncMusicBtn();
+  toast(on?'合成器已启动 · 依朝代自动换段':'音乐已静音');
+});
+var volEl=document.getElementById('vol');
+volEl.addEventListener('input', function(){ Audio_.setVol((+volEl.value)/100); });
+var SPEEDS=[['卷速 中',0],['卷速 慢',1],['卷速 快',2]];
+var sp=0;
+var speedBtn=document.getElementById('speed');
+speedBtn.addEventListener('click', function(){
+  sp=(sp+1)%SPEEDS.length;
+  speedBtn.textContent=SPEEDS[sp][0];
+  document.documentElement.dataset.speed=SPEEDS[sp][1];
+});
+function toast(msg){
+  var t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('on');
+  clearTimeout(toast._h);
+  toast._h=setTimeout(function(){ t.classList.remove('on'); }, 2600);
+}
+
+/* 首次交互即起播（浏览器自动播放策略下唯一可靠路径） */
+function arm(){
+  if(Audio_.start()){ syncMusicBtn(); }
+  off();
+}
+function off(){
+  ['pointerdown','keydown','wheel','touchstart'].forEach(function(ev){
+    window.removeEventListener(ev, arm);
+  });
+}
+['pointerdown','keydown','wheel','touchstart'].forEach(function(ev){
+  window.addEventListener(ev, arm, {passive:true});
+});
+document.getElementById('unroll').addEventListener('click', function(){
+  if(!Audio_.isPlaying()){ Audio_.start(); syncMusicBtn(); }
+  var t=eraMap[ERAS[0].id].sec.getBoundingClientRect().top + window.pageYOffset - 30;
+  window.scrollTo({top:t, behavior:reduced?'auto':'smooth'});
+});
+
+/* SECTION: sheet */
+var sheet=document.getElementById('sheet');
+var sheetIdx=-1;
+function openSheet(i){
+  var pm=POEMS[i]; if(!pm) return;
+  sheetIdx=i;
+  document.getElementById('sp-ttl').textContent=pm.ttl;
+  document.getElementById('sp-meta').textContent=pm.auth+' · '+pm.src+' · '+pm.moon;
+  var vt=document.getElementById('sp-vt');
+  vt.textContent='';
+  pm.text.split('\n').forEach(function(ln, n){
+    if(!ln) return;
+    var p=el('p', n===0?'fam':null, ln);
+    vt.appendChild(p);
+  });
+  var ol=document.getElementById('sp-ann');
+  ol.textContent='';
+  (pm.ann||[]).forEach(function(a){ ol.appendChild(el('li',null,a)); });
+  if(!ol.children.length) ol.appendChild(el('li',null,'此篇暂无注释。'));
+  document.getElementById('sp-appr').textContent=pm.appr;
+  document.getElementById('sp-stamp').textContent=pm.auth;
+  sheet.classList.add('on');
+  document.body.style.overflow='hidden';
+  setActive(i);
+}
+function closeSheet(){
+  sheet.classList.remove('on');
+  document.body.style.overflow='';
+  stopSay();
+}
+document.getElementById('sp-close').addEventListener('click', closeSheet);
+sheet.addEventListener('click', function(e){ if(e.target===sheet) closeSheet(); });
+window.addEventListener('keydown', function(e){ if(e.key==='Escape') closeSheet(); });
+document.getElementById('sp-next').addEventListener('click', function(){
+  var n=(sheetIdx+1)%POEMS.length;
+  openSheet(n);
+  var c=cardMap[n];
+  if(c) window.scrollTo({top:c.getBoundingClientRect().top+window.pageYOffset-window.innerHeight*0.3, behavior:reduced?'auto':'smooth'});
+});
+
+/* SECTION: 吟诵 */
+var saying=false;
+function stopSay(){
+  if(window.speechSynthesis) window.speechSynthesis.cancel();
+  saying=false;
+  document.getElementById('sp-say').textContent='吟 诵';
+}
+document.getElementById('sp-say').addEventListener('click', function(){
+  if(!('speechSynthesis' in window)){ toast('此浏览器不支持语音合成'); return; }
+  if(saying){ stopSay(); return; }
+  var pm=POEMS[sheetIdx]; if(!pm) return;
+  stopSay();
+  var u=new SpeechSynthesisUtterance(pm.text.replace(/\n/g,'，'));
+  u.lang='zh-CN'; u.rate=.72; u.pitch=.92;
+  u.onend=function(){ saying=false; document.getElementById('sp-say').textContent='吟 诵'; };
+  saying=true;
+  document.getElementById('sp-say').textContent='止 声';
+  window.speechSynthesis.speak(u);
+});
+document.getElementById('sp-stop').addEventListener('click', stopSay);
+
+/* SECTION: boot */
+onScroll();
+paintRidge(0);
+requestAnimationFrame(frame);
+if(ok) syncMusicBtn();
+document.getElementById('hsub').textContent=ERAS[0].juan+' · '+ERAS[0].name;
+})();
+
+/* SECTION: title split */
+(function(){
+  var h=document.getElementById('title'), txt='古诗词里的月亮';
+  for(var i=0;i<txt.length;i++){
+    var sp=document.createElement('span');
+    sp.textContent=txt[i];
+    sp.style.animationDelay=(180+i*130)+'ms';
+    h.appendChild(sp);
+  }
+})();
+
+</script>
+</body>
+</html>
